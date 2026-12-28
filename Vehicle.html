@@ -75,8 +75,7 @@
         <main class="content-area" id="vehicles-container">
         </main>
     </div>
-
-    <!-- BÉRLETI DÍJ MODAL -->
+    
     <div id="leaseModal" class="modal">
         <div class="modal-content" style="max-width: 450px;">
             <span class="close" onclick="closeModal('leaseModal')">&times;</span>
@@ -119,7 +118,6 @@
         </div>
     </div>
 
-    <!-- KILOMÉTERÓRA ÉS FUTÁSTELJESÍTMÉNY MODAL (2 OSZLOP) -->
     <div id="mileageModal" class="modal">
         <div class="modal-content" style="max-width: 500px;">
             <span class="close" onclick="closeModal('mileageModal')">&times;</span>
@@ -143,7 +141,6 @@
                 </div>
             </div>
 
-            <!-- Szerződéses keret összefoglaló -->
             <div style="display: flex; gap: 10px; margin-bottom: 15px;">
                 <div style="flex: 1; text-align: center; padding: 12px; background: #edf2f7; border-radius: 8px;">
                     <span
@@ -161,7 +158,6 @@
                 </div>
             </div>
 
-            <!-- 2 OSZLOPOS TÁBLÁZAT KIMUTATÁS -->
             <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px;">
                 <h4 style="margin: 0 0 10px 0; color: #4a5568; border-bottom: 1px solid #edf2f7; padding-bottom: 5px;">
                     Kilométer Változások Előzményei</h4>
@@ -179,7 +175,6 @@
         </div>
     </div>
 
-    <!-- JÁRMŰ MÓDOSÍTÁSI ELŐZMÉNYEK MODAL -->
     <div id="vehicleLogModal" class="modal">
         <div class="modal-content" style="max-width: 500px;">
             <span class="close" onclick="closeModal('vehicleLogModal')">&times;</span>
@@ -194,7 +189,6 @@
         </div>
     </div>
 
-    <!-- Vehicle Specification Modal -->
     <div id="infoModal" class="modal">
         <div class="modal-content custom-spec-modal">
             <span class="close" onclick="closeModal('infoModal')">&times;</span>
@@ -228,7 +222,6 @@
         </div>
     </div>
 
-    <!-- Maintenance Modal -->
     <div id="wrenchModal" class="modal">
         <div class="modal-content" style="max-width: 550px;">
             <span class="close" onclick="closeModal('wrenchModal')">&times;</span>
@@ -261,7 +254,6 @@
         </div>
     </div>
 
-    <!-- Szervizbe Küldés Megerősítő Modal -->
     <div id="serviceConfirmModal" class="modal">
         <div class="modal-content service-modal-content">
             <span class="close" onclick="closeModal('serviceConfirmModal')">&times;</span>
@@ -296,7 +288,6 @@
         </div>
     </div>
 
-    <!-- Gépjármű Törlés Megerősítő Modal -->
     <div id="deleteConfirmModal" class="modal">
         <div class="modal-content service-modal-content" style="max-width: 450px;">
             <span class="close" onclick="closeModal('deleteConfirmModal')">&times;</span>
@@ -329,7 +320,6 @@
         </div>
     </div>
 
-    <!-- Törölt Gépjárművek Előzményei Modal -->
     <div id="vehicleHistoryModal" class="modal">
         <div class="modal-content">
             <span class="close" onclick="closeModal('vehicleHistoryModal')">&times;</span>
@@ -343,7 +333,6 @@
         </div>
     </div>
 
-    <!-- Add Vehicle Modal -->
     <div id="addVehicleModal" class="modal">
         <div class="modal-content" style="max-width: 500px; margin: 5% auto; height: 85vh; overflow-y: auto;">
             <span class="close" onclick="closeModal('addVehicleModal')">&times;</span>
@@ -492,7 +481,6 @@
         </div>
     </div>
 
-    <!-- Rejtett Kép / Logó feltöltők -->
     <input type="file" id="logoFileInput" style="display: none;" accept="image/*" onchange="uploadLogoFile(this)">
     <input type="file" id="carImageFileInput" style="display: none;" accept="image/*"
         onchange="uploadCarImageFile(this)">
@@ -735,8 +723,6 @@
             setupInlineEditing();
         }
 
-        // --- KILOMÉTERÓRA MODAL FUNKCIÓK ---
-
         async function openMileageModal(vehicleId) {
             activeMileageVehicleId = vehicleId;
             document.getElementById('newMileageFormContainer').style.display = 'none';
@@ -831,8 +817,6 @@
                 console.error("Hiba történt:", e);
             }
         }
-
-        // --- INLINE EDITING ---
 
         function setupInlineEditing() {
             document.querySelectorAll('.editable, .editable-modal').forEach(element => {
