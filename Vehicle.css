@@ -1,0 +1,1029 @@
+* {
+    box-sizing: border-box;
+}
+
+body,
+html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: 'Roboto', sans-serif;
+    background-color: #E6E8EF;
+    overflow: hidden;
+}
+
+.navbar {
+    width: 100%;
+    height: 80px;
+    background: #1B7BC5;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    box-sizing: border-box;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+}
+
+.main-logo {
+    height: 80px;
+    width: auto;
+    filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.2));
+}
+
+.menu {
+    display: flex;
+    gap: 250px;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 100%;
+}
+
+.nav-item {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 20px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+
+.nav-item.active .underline {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 6px;
+    background: #86CE5C;
+}
+
+.user-placeholder {
+    width: 150px;
+}
+
+.main-wrapper {
+    display: flex;
+    margin-top: 80px;
+    height: calc(100vh - 80px);
+    width: 100%;
+    overflow: hidden;
+}
+
+.sidebar {
+    width: 220px;
+    background: #86CE5C;
+    color: white;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+    flex-shrink: 0;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-shrink: 0;
+}
+
+.sidebar h2 {
+    font-size: 18px;
+    margin: 0;
+}
+
+.filter-icon {
+    width: 20px;
+}
+
+#filter-sidebar {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+#filter-sidebar::-webkit-scrollbar {
+    width: 4px;
+}
+
+#filter-sidebar::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.4);
+    border-radius: 10px;
+}
+
+.filter-group {
+    margin-bottom: 20px;
+}
+
+.filter-group label {
+    display: block;
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.checkbox-item {
+    font-size: 13px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.filter-line {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.4);
+    margin: 15px 0;
+    flex-shrink: 0;
+}
+
+.add-btn-container {
+    text-align: center;
+    margin-top: auto;
+    padding-top: 10px;
+    width: 100%;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.modern-add-btn {
+    background-color: #1e4d34;
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 12px 20px;
+    font-size: 14px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    width: 100%;
+    transition: background 0.3s, transform 0.1s;
+}
+
+.modern-add-btn:hover {
+    background-color: #143523;
+}
+
+.modern-add-btn:active {
+    transform: scale(0.98);
+}
+
+.content-area {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto;
+    height: 100%;
+}
+
+.vehicle-wrapper {
+    margin-bottom: 40px;
+}
+
+.top-row,
+.bottom-row {
+    display: flex;
+    gap: 25px;
+}
+
+.car-card {
+    flex: 2;
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    border: 3px solid transparent;
+    transition: all 0.3s ease;
+}
+
+.car-card.car-in-service-border {
+    border: 3px solid #dc3545 !important;
+    box-shadow: 0 0 20px rgba(220, 53, 69, 0.45) !important;
+}
+
+.in-service-badge {
+    background-color: #dc3545;
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 12px;
+    margin-left: 10px;
+    display: inline-block;
+    animation: blinker 2s infinite;
+}
+
+@keyframes blinker {
+    50% {
+        opacity: 0.7;
+    }
+}
+
+.service-action-btn {
+    border: none;
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background-color 0.2s;
+}
+
+.service-action-btn.send-btn {
+    background-color: #ff9800;
+    color: white;
+}
+
+.service-action-btn.send-btn:hover {
+    background-color: #e68a00;
+}
+
+.service-action-btn.return-btn {
+    background-color: #28a745;
+    color: white;
+}
+
+.service-action-btn.return-btn:hover {
+    background-color: #218838;
+}
+
+.maintenance-reason-banner {
+    background-color: rgba(220, 53, 69, 0.25);
+    border-left: 4px solid #dc3545;
+    color: #fff;
+    padding: 8px 12px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    border-radius: 4px;
+}
+
+.car-card-blue {
+    background: #1B7BC5;
+    color: white;
+    padding: 20px;
+}
+
+.car-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.car-header h3 {
+    margin: 0;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.info-circle,
+.wrench-icon {
+    width: 24px;
+    cursor: pointer;
+}
+
+.delete-btn {
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background-color 0.2s, transform 0.1s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.delete-btn:hover {
+    background-color: #c82333;
+    transform: scale(1.05);
+}
+
+.delete-btn:active {
+    transform: scale(0.95);
+}
+
+.car-main-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.car-image {
+    width: 350px;
+    transition: opacity 0.2s;
+}
+
+.car-image:hover {
+    opacity: 0.9;
+}
+
+.lease-info {
+    text-align: right;
+}
+
+.lease-block {
+    margin-bottom: 15px;
+}
+
+.lease-label {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+.lease-value {
+    font-weight: bold;
+    font-size: 15px;
+}
+
+.tooltip-container {
+    position: relative;
+    cursor: pointer;
+}
+
+.tooltip-container .tooltip-box {
+    visibility: hidden;
+    opacity: 0;
+    width: 230px;
+    background-color: #2d3748;
+    color: #ffffff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.3);
+    position: absolute;
+    bottom: 120%;
+    right: 0;
+    z-index: 999;
+    text-align: left;
+    font-weight: normal;
+    transition: opacity 0.2s ease-in-out, visibility 0.2s ease-in-out;
+}
+
+.tooltip-container .tooltip-box::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 20px;
+    border-width: 6px;
+    border-style: solid;
+    border-color: #2d3748 transparent transparent transparent;
+}
+
+.tooltip-container:hover .tooltip-box {
+    visibility: visible;
+    opacity: 1;
+}
+
+.car-card-white {
+    padding: 20px;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.info-item {
+    font-size: 13px;
+    color: #333;
+}
+
+.info-item span {
+    color: #888;
+    margin-right: 5px;
+}
+
+.contact-card {
+    flex: 1;
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.fleet-logo-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 15px;
+    width: 100%;
+}
+
+.fleet-logo-circle {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: #f0f2f5;
+    border: 2px dashed #cbd5e0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.fleet-logo-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: white;
+}
+
+.fleet-logo-placeholder {
+    font-size: 11px;
+    color: #a0aec0;
+    text-align: center;
+    padding: 5px;
+}
+
+.company-name-text {
+    font-size: 13px;
+    font-weight: bold;
+    color: #4A5568;
+    margin-top: 5px;
+}
+
+.contact-list {
+    width: 100%;
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 13px;
+}
+
+.contact-item img {
+    width: 22px;
+}
+
+.contact-label {
+    color: #888;
+    font-size: 11px;
+}
+
+.services-card,
+.comments-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.services-card {
+    flex: 2;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.service-box {
+    padding: 12px 15px;
+    border-radius: 10px;
+    border-left: 5px solid #cbd5e0;
+    background: #f7fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.service-box:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+}
+
+.service-box-title {
+    font-size: 12px;
+    color: #718096;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.service-box-value {
+    font-size: 14px;
+    font-weight: bold;
+    color: #2d3748;
+}
+
+.status-success {
+    border-left-color: #28a745;
+    background: #f0fff4;
+}
+
+.status-warning {
+    border-left-color: #ffc107;
+    background: #fff9e6;
+}
+
+.status-danger {
+    border-left-color: #dc3545;
+    background: #fff5f5;
+}
+
+.status-neutral {
+    border-left-color: #cbd5e0;
+    background: #f7fafc;
+}
+
+.comments-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.comments-card h4 {
+    margin-top: 0;
+    margin-bottom: 12px;
+    color: #4A5568;
+    border-bottom: 1px solid #f0f0f0;
+    padding-bottom: 8px;
+    font-size: 16px;
+}
+
+.comments-list {
+    flex: 1;
+    max-height: 120px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 5px;
+    margin-bottom: 12px;
+}
+
+.comments-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.comments-list::-webkit-scrollbar-thumb {
+    background-color: #cbd5e0;
+    border-radius: 4px;
+}
+
+.comment-item {
+    background: #f7fafc;
+    border-left: 3px solid #1B7BC5;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    position: relative;
+}
+
+.comment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.comment-date {
+    font-size: 10px;
+    color: #a0aec0;
+    font-weight: bold;
+}
+
+.comment-delete-btn {
+    background: none;
+    border: none;
+    color: #e53e3e;
+    cursor: pointer;
+    font-size: 11px;
+    padding: 0 4px;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.comment-delete-btn:hover {
+    opacity: 1;
+}
+
+.comment-text {
+    color: #2d3748;
+    word-break: break-word;
+    line-height: 1.3;
+}
+
+.comment-input-container {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.comment-input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.comment-input:focus {
+    border-color: #1B7BC5;
+}
+
+.comment-send-btn {
+    background: #1B7BC5;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 13px;
+    transition: background 0.2s;
+}
+
+.comment-send-btn:hover {
+    background: #145f99;
+}
+
+.custom-spec-modal {
+    max-width: 480px;
+    border-radius: 20px;
+    padding: 30px;
+}
+
+.custom-modal-header {
+    margin-bottom: 20px;
+}
+
+.custom-modal-header h2 {
+    margin: 0;
+    font-size: 22px;
+    color: #000;
+    font-weight: bold;
+}
+
+.spec-cards-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.spec-card-row {
+    background-color: #f7f9fa;
+    border-radius: 12px;
+    padding: 12px 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border: 1px solid #e2e8f0;
+    transition: background-color 0.2s;
+}
+
+.spec-card-row:hover {
+    background-color: #edf2f7;
+}
+
+.spec-card-label {
+    font-weight: bold;
+    color: #000;
+    font-size: 14px;
+    min-width: 100px;
+    flex-shrink: 0;
+}
+
+.spec-card-value {
+    color: #2d3748;
+    font-size: 14px;
+    flex: 1;
+    border-radius: 4px;
+    padding: 2px 6px;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-align: right;
+}
+
+.editable-modal {
+    cursor: pointer;
+}
+
+.editable-modal:hover {
+    background-color: rgba(27, 123, 197, 0.1);
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+}
+
+.modal-content {
+    background-color: white;
+    margin: 5% auto;
+    padding: 30px;
+    border-radius: 20px;
+    width: 550px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    position: relative;
+}
+
+.close {
+    position: absolute;
+    right: 20px;
+    top: 15px;
+    font-size: 28px;
+    cursor: pointer;
+    color: #aaa;
+}
+
+.invoice-list {
+    margin-bottom: 20px;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.invoice-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f7fafc;
+    padding: 10px 15px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.invoice-info {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    cursor: pointer;
+}
+
+.invoice-name {
+    font-weight: bold;
+    color: #2b6cb0;
+    font-size: 14px;
+}
+
+.invoice-name:hover {
+    text-decoration: underline;
+}
+
+.invoice-date {
+    font-size: 11px;
+    color: #718096;
+}
+
+.invoice-delete-btn {
+    background: #e53e3e;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.invoice-delete-btn:hover {
+    background: #c53030;
+}
+
+.upload-zone-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.upload-input-name {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e0;
+    border-radius: 8px;
+    font-size: 14px;
+    width: 100%;
+}
+
+.upload-zone {
+    border: 2px dashed #1B7BC5;
+    background: #f0f7ff;
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.upload-zone:hover {
+    background: #e1efff;
+}
+
+.service-modal-content {
+    max-width: 520px;
+    border-radius: 16px;
+    padding: 25px 30px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.service-modal-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+}
+
+.service-icon-circle {
+    width: 48px;
+    height: 48px;
+    background-color: #fffaf0;
+    border: 2px solid #ed8936;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+}
+
+.service-modal-header h2 {
+    margin: 0;
+    font-size: 20px;
+    color: #2d3748;
+}
+
+.service-modal-subtitle {
+    margin: 4px 0 0 0;
+    font-size: 13px;
+    color: #718096;
+}
+
+.vehicle-info-banner {
+    background-color: #ebf8ff;
+    border-left: 4px solid #3182ce;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 18px;
+    font-size: 14px;
+    color: #2b6cb0;
+}
+
+.banner-label {
+    color: #4a5568;
+    margin-right: 6px;
+}
+
+.form-group-service {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.form-group-service label {
+    font-size: 14px;
+    color: #2d3748;
+}
+
+.required-star {
+    color: #e53e3e;
+}
+
+.form-group-service textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e0;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group-service textarea:focus {
+    border-color: #ed8936;
+    box-shadow: 0 0 0 3px rgba(237, 137, 54, 0.2);
+}
+
+.error-text {
+    display: none;
+    color: #e53e3e;
+    font-size: 12px;
+    margin-top: -4px;
+}
+
+.service-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.btn-cancel {
+    background-color: #edf2f7;
+    color: #4a5568;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+    transition: background-color 0.2s;
+}
+
+.btn-cancel:hover {
+    background-color: #e2e8f0;
+}
+
+.btn-confirm-service {
+    background-color: #dd6b20;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.btn-confirm-service:hover {
+    background-color: #c05621;
+}
+
+.btn-confirm-service:active {
+    transform: scale(0.98);
+}
+
+
+.highlighted-car {
+    border: 3px solid #1B7BC5 !important;
+    position: relative !important;
+    box-shadow: 0 0 20px rgba(27, 123, 197, 0.4) !important;
+    transition: border 0.3s ease, box-shadow 0.3s ease;
+}
+
+
+.highlight-close-btn {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    background: #1B7BC5;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    z-index: 100;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.highlight-close-btn:hover {
+    background: #145f99;
+    transform: scale(1.1);
+}
+
+.highlight-close-btn:active {
+    transform: scale(0.95);
+}

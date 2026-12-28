@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet Management - Vehicles</title>
+    <link rel="stylesheet" href="/static/Vehicle.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <div class="logo-container">
+            <img src="Képek/Logo.png" alt="Logo" class="main-logo"
+                onerror="this.src='https://via.placeholder.com/80x40?text=Logo'">
+        </div>
+
+        <nav class="menu">
+            <a href="/dashboard" class="nav-item">Dashboard</a>
+            <a href="/vehicles" class="nav-item active">
+                Járművek
+                <div class="underline"></div>
+            </a>
+            <a href="/drivers" class="nav-item">Sofőrök</a>
+        </nav>
+
+        <div class="user-placeholder"></div>
+    </header>
+
+    <div class="main-wrapper">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <img src="Képek/filter.png" alt="" class="filter-icon" onerror="this.style.display='none'">
+                <h2>Szűrők</h2>
+            </div>
+
+            <div class="filter-group">
+                <label>Rendszám kereső</label>
+                <input type="text" id="plateFilterInput" placeholder="pl. ABC-123..." onkeyup="filterVehicles()"
+                    style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid #ccc; text-transform: uppercase;">
+            </div>
+
+            <div id="filter-sidebar">
+                <div class="filter-group" data-key="brand"><label>Márka</label>
+                    <div class="items"></div>
+                </div>
+                <div class="filter-group" data-key="model"><label>Típus</label>
+                    <div class="items"></div>
+                </div>
+                <div class="filter-group" data-key="trim"><label>Felszereltség</label>
+                    <div class="items"></div>
+                </div>
+                <div class="filter-group" data-key="engine"><label>Motor</label>
+                    <div class="items"></div>
+                </div>
+                <div class="filter-group" data-key="fuel_type"><label>Meghajtás</label>
+                    <div class="items"></div>
+                </div>
+                <div class="filter-group" data-key="year"><label>Évjárat</label>
+                    <div class="items"></div>
+                </div>
+            </div>
+
+            <div class="filter-line"></div>
+
+            <div class="add-btn-container">
+                <button id="addVehicleBtn" class="modern-add-btn">Új jármű hozzáadása</button>
+                <button id="vehicleHistoryBtn" class="modern-add-btn" onclick="openVehicleHistoryModal()">Archivált
+                    járművek</button>
+            </div>
+        </aside>
+
+        <main class="content-area" id="vehicles-container">
+        </main>
+    </div>
+
+    <!-- BÉRLETI DÍJ MODAL -->
+    <div id="leaseModal" class="modal">
+        <div class="modal-content" style="max-width: 450px;">
+            <span class="close" onclick="closeModal('leaseModal')">&times;</span>
+            <div class="modal-header"
+                style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 15px;">
+                <h2 style="margin: 0; color: #2b6cb0;">Bérleti díj</h2>
+                <button onclick="toggleNewLeaseForm()"
+                    style="background-color: #2b6cb0; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px;">Új
+                    bérleti díj</button>
+            </div>
+
+            <div id="newLeaseFormContainer"
+                style="display: none; background: #f7fafc; border: 1px solid #cbd5e0; padding: 12px; border-radius: 6px; margin-bottom: 15px;">
+                <label style="font-weight: bold; font-size: 13px; display: block; margin-bottom: 5px;">Új bérleti díj
+                    összege (Ft):</label>
+                <div style="display: flex; gap: 8px;">
+                    <input type="number" id="newLeaseAmountInput" placeholder="pl. 185000" min="0" step="1"
+                        style="flex: 1; padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px;">
+                    <button onclick="submitNewLeaseAmount()"
+                        style="background-color: #2b6cb0; color: white; border: none; padding: 6px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;">Mentés</button>
+                </div>
+            </div>
+
+            <div
+                style="text-align: center; margin-bottom: 20px; padding: 15px; background: #edf2f7; border-radius: 8px;">
+                <span style="font-size: 13px; color: #718096; font-weight: bold; text-transform: uppercase;">Jelenlegi
+                    bérleti díj</span>
+                <div id="modalCurrentLeaseValue"
+                    style="font-size: 26px; font-weight: bold; color: #2d3748; margin-top: 5px;">-</div>
+            </div>
+
+            <details style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px;">
+                <summary style="font-weight: bold; cursor: pointer; color: #4a5568;">Korábbi bérleti díjak</summary>
+                <div id="modalLeaseHistoryList"
+                    style="margin-top: 10px; max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">
+                    <p style="color: #a0aec0; font-style: italic; font-size: 12px; text-align: center;">Nincsenek
+                        korábbi bérleti díjak.</p>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <!-- KILOMÉTERÓRA ÉS FUTÁSTELJESÍTMÉNY MODAL (2 OSZLOP) -->
+    <div id="mileageModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <span class="close" onclick="closeModal('mileageModal')">&times;</span>
+            <div class="modal-header"
+                style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 15px;">
+                <h2 style="margin: 0; color: #2b6cb0;">🏎️ Kilométeróra Állás</h2>
+                <button onclick="toggleNewMileageForm()"
+                    style="background-color: #2b6cb0; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px;">Új
+                    km állás</button>
+            </div>
+
+            <div id="newMileageFormContainer"
+                style="display: none; background: #f7fafc; border: 1px solid #cbd5e0; padding: 12px; border-radius: 6px; margin-bottom: 15px;">
+                <label style="font-weight: bold; font-size: 13px; display: block; margin-bottom: 5px;">Új kilométeróra
+                    állás (km):</label>
+                <div style="display: flex; gap: 8px;">
+                    <input type="number" id="newMileageAmountInput" placeholder="pl. 45000" min="0" step="1"
+                        style="flex: 1; padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px;">
+                    <button onclick="submitNewMileageAmount()"
+                        style="background-color: #2b6cb0; color: white; border: none; padding: 6px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;">Mentés</button>
+                </div>
+            </div>
+
+            <!-- Szerződéses keret összefoglaló -->
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <div style="flex: 1; text-align: center; padding: 12px; background: #edf2f7; border-radius: 8px;">
+                    <span
+                        style="font-size: 11px; color: #718096; font-weight: bold; text-transform: uppercase;">Jelenlegi
+                        km állás</span>
+                    <div id="modalCurrentMileageValue"
+                        style="font-size: 22px; font-weight: bold; color: #2d3748; margin-top: 4px;">-</div>
+                </div>
+                <div
+                    style="flex: 1; text-align: center; padding: 12px; background: #ebf8ff; border: 1px solid #bee3f8; border-radius: 8px;">
+                    <span style="font-size: 11px; color: #2b6cb0; font-weight: bold; text-transform: uppercase;">Max.
+                        futásteljesítmény</span>
+                    <div id="modalMaxMileageValue"
+                        style="font-size: 22px; font-weight: bold; color: #2b6cb0; margin-top: 4px;">-</div>
+                </div>
+            </div>
+
+            <!-- 2 OSZLOPOS TÁBLÁZAT KIMUTATÁS -->
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px;">
+                <h4 style="margin: 0 0 10px 0; color: #4a5568; border-bottom: 1px solid #edf2f7; padding-bottom: 5px;">
+                    Kilométer Változások Előzményei</h4>
+                <div
+                    style="display: flex; justify-content: space-between; font-weight: bold; color: #718096; font-size: 12px; border-bottom: 2px solid #cbd5e0; padding-bottom: 6px; margin-bottom: 6px;">
+                    <span style="width: 50%;">Kilóméter</span>
+                    <span style="width: 50%; text-align: right;">Rögzítve</span>
+                </div>
+                <div id="modalMileageHistoryTable"
+                    style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;">
+                    <p style="color: #a0aec0; font-style: italic; font-size: 12px; text-align: center;">Nincsenek
+                        korábbi kilométer adatok.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JÁRMŰ MÓDOSÍTÁSI ELŐZMÉNYEK MODAL -->
+    <div id="vehicleLogModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <span class="close" onclick="closeModal('vehicleLogModal')">&times;</span>
+            <div class="modal-header"
+                style="border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 15px;">
+                <h2 style="margin: 0; color: #2b6cb0;">📜 Jármű Módosítási Előzmények</h2>
+            </div>
+            <div id="vehicleLogList"
+                style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+                <p style="color: #777; font-style: italic; text-align: center;">Betöltés...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vehicle Specification Modal -->
+    <div id="infoModal" class="modal">
+        <div class="modal-content custom-spec-modal">
+            <span class="close" onclick="closeModal('infoModal')">&times;</span>
+            <div class="custom-modal-header">
+                <h2>Műszaki adatok</h2>
+            </div>
+            <div class="spec-cards-container">
+                <div class="spec-card-row">
+                    <span class="spec-card-label">Fényezés:</span>
+                    <span class="editable-modal spec-card-value" data-field="color" id="modal-color">Add meg!</span>
+                </div>
+                <div class="spec-card-row">
+                    <span class="spec-card-label">Utastér:</span>
+                    <span class="editable-modal spec-card-value" data-field="interior" id="modal-interior">Add
+                        meg!</span>
+                </div>
+                <div class="spec-card-row">
+                    <span class="spec-card-label">Gumiméret:</span>
+                    <span class="editable-modal spec-card-value" data-field="wheels" id="modal-wheels">Add meg!</span>
+                </div>
+                <div class="spec-card-row">
+                    <span class="spec-card-label">Fényszóró:</span>
+                    <span class="editable-modal spec-card-value" data-field="headlights" id="modal-headlights">Add
+                        meg!</span>
+                </div>
+                <div class="spec-card-row">
+                    <span class="spec-card-label">Extrák:</span>
+                    <span class="editable-modal spec-card-value" data-field="extras" id="modal-extras">Add meg!</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Maintenance Modal -->
+    <div id="wrenchModal" class="modal">
+        <div class="modal-content" style="max-width: 550px;">
+            <span class="close" onclick="closeModal('wrenchModal')">&times;</span>
+            <div class="modal-header" style="margin-bottom: 15px;">
+                <h2>Karbantartási nyilvántartás</h2>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <input type="text" id="searchMaintenanceInput" onkeyup="filterMaintenanceRecords()"
+                    placeholder="🔍 Keresés dokumentum név, fájlnév vagy dátum alapján..."
+                    style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 13px; box-sizing: border-box; outline: none;">
+            </div>
+
+            <div class="invoice-list" id="invoiceListContainer"
+                style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;">
+                <p style="color: #777; font-style: italic; text-align: center;">Nincsenek feltöltött dokumentumok.</p>
+            </div>
+
+            <div class="upload-zone-container">
+                <input type="text" id="uploadDocName" class="upload-input-name"
+                    placeholder="Írd be a dokumentum nevét..." required
+                    style="width:100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 10px; font-size: 14px;">
+                <div class="upload-zone" id="dropZone"
+                    style="border: 2px dashed #1B7BC5; background-color: #f0f7ff; border-radius: 10px; padding: 25px; text-align: center; cursor: pointer;">
+                    <p style="margin: 0; color: #1B7BC5; font-weight: bold;">Húzd ide a fájlt vagy kattints a
+                        feltöltéshez</p>
+                    <input type="file" id="fileInput" style="display: none;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Szervizbe Küldés Megerősítő Modal -->
+    <div id="serviceConfirmModal" class="modal">
+        <div class="modal-content service-modal-content">
+            <span class="close" onclick="closeModal('serviceConfirmModal')">&times;</span>
+
+            <div class="modal-header service-modal-header">
+                <div class="service-icon-circle">🔧</div>
+                <div>
+                    <h2>Szervizbe adás megerősítése</h2>
+                    <p class="service-modal-subtitle">Add meg a szervizelés okát a folyamat elindításához</p>
+                </div>
+            </div>
+
+            <div class="service-modal-body">
+                <div class="vehicle-info-banner">
+                    <span class="banner-label">Érintett gépjármű:</span>
+                    <strong id="serviceModalVehicleName">-</strong>
+                </div>
+
+                <div class="form-group-service">
+                    <label for="serviceReasonInput"><strong>Szervizbe adás indoka:</strong> <span
+                            class="required-star">*</span></label>
+                    <textarea id="serviceReasonInput" rows="4" placeholder="Írd le a szervizbe adás okát..."
+                        required></textarea>
+                    <span id="serviceReasonError" class="error-text">Kérjük, add meg a szervizbe adás indokát!</span>
+                </div>
+            </div>
+
+            <div class="service-modal-footer">
+                <button class="btn-cancel" onclick="closeModal('serviceConfirmModal')">Mégse</button>
+                <button class="btn-confirm-service" onclick="submitSendToService()">🔧 Szervizbe küldés</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gépjármű Törlés Megerősítő Modal -->
+    <div id="deleteConfirmModal" class="modal">
+        <div class="modal-content service-modal-content" style="max-width: 450px;">
+            <span class="close" onclick="closeModal('deleteConfirmModal')">&times;</span>
+
+            <div class="modal-header service-modal-header" style="border-bottom: 2px solid #feb2b2;">
+                <div class="service-icon-circle" style="background-color: #fed7d7; color: #e53e3e;">🗑️</div>
+                <div>
+                    <h2 style="color: #c53030;">Gépjármű archiválása</h2>
+                    <p class="service-modal-subtitle">Biztosan archiválni szeretnéd a kiválasztott járművet?</p>
+                </div>
+            </div>
+
+            <div class="service-modal-body" style="padding: 15px 0;">
+                <div class="vehicle-info-banner" style="background-color: #fff5f5; border-color: #feb2b2;">
+                    <span class="banner-label">Érintett gépjármű:</span>
+                    <strong id="deleteModalVehicleName" style="color: #c53030;">-</strong>
+                </div>
+                <p style="font-size: 13px; color: #718096; text-align: center; margin-top: 10px;">
+                    A jármű átkerül az archivált gépjárművek előzményei közé.
+                </p>
+            </div>
+
+            <div class="service-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button class="btn-cancel" onclick="closeModal('deleteConfirmModal')">Mégse</button>
+                <button class="btn-confirm-service" onclick="confirmDeleteVehicleSubmit()"
+                    style="background-color: #e53e3e; color: white; border: none; padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;">
+                    🗑️ Végleges archiválás
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Törölt Gépjárművek Előzményei Modal -->
+    <div id="vehicleHistoryModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('vehicleHistoryModal')">&times;</span>
+            <div class="modal-header">
+                <h2 style="margin: 0; color: #2b6cb0;">📜 Archivált Gépjárművek Előzményei</h2>
+            </div>
+            <div id="vehicleHistoryList"
+                style="max-height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+                <p style="color: #777; font-style: italic; text-align: center;">Betöltés...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Vehicle Modal -->
+    <div id="addVehicleModal" class="modal">
+        <div class="modal-content" style="max-width: 500px; margin: 5% auto; height: 85vh; overflow-y: auto;">
+            <span class="close" onclick="closeModal('addVehicleModal')">&times;</span>
+            <div class="modal-header"
+                style="background-color: #2b6cb0; color:white; padding: 10px; border-radius: 8px;">
+                <h2 style="margin:0;">Jármű adatok megadása</h2>
+            </div>
+
+            <form id="addVehicleForm" style="padding: 15px 0; display: flex; flex-direction: column; gap: 12px;">
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Rendszám:</label>
+                        <input type="text" id="input-plate" placeholder="ABC-123 vagy AA-AA-123" required
+                            pattern="^([A-Za-z]{3}-?\d{3}|[A-Za-z]{2}-?[A-Za-z]{2}-?\d{3})$"
+                            oninput="this.value = this.value.toUpperCase();"
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; text-transform: uppercase;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Márka:</label>
+                        <input type="text" id="input-brand" placeholder="Skoda" required
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Típus:</label>
+                        <input type="text" id="input-model" placeholder="Octavia" required
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Felszereltség:</label>
+                        <input type="text" id="input-trim" placeholder="Selection" required
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Szín:</label>
+                        <input type="text" id="input-color" placeholder="Race Blue" required
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Évjárat:</label>
+                        <input type="text" id="input-year" placeholder="2024" required
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Meghajtás:</label>
+                        <input type="text" id="input-fuel" placeholder="Diesel" required
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Váltó:</label>
+                        <input type="text" id="input-transmission" placeholder="Automatic" required
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Aktuális kilóméter állás:</label>
+                        <input type="number" id="input-mileage" placeholder="12500" min="0" required
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Motor:</label>
+                        <input type="text" id="input-engine" placeholder="2.0 TDI" required
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                </div>
+
+                <hr style="border: 1px solid #eee; margin: 5px 0;">
+                <h4 style="margin: 0; color: #2b6cb0;">Szerződés részletei</h4>
+
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Bérleti idő kezdete:</label>
+                        <input type="date" id="input-contract-start" required onchange="calculateDuration()"
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Bérleti idő vége:</label>
+                        <input type="date" id="input-contract-end" required onchange="calculateDuration()"
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Futamidő:</label>
+                        <input type="text" id="input-contract-duration" placeholder="Automatikusan..." readonly
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; background:#f0f0f0;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Éves futásteljesítmény (km):</label>
+                        <input type="number" id="input-contract-mileage" placeholder="10000" min="0" required
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="font-weight: bold;">Havi nettó bérleti díj (Ft):</label>
+                    <input type="number" id="input-lease" placeholder="150000" min="0" step="1" required
+                        style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                </div>
+
+                <hr style="border: 1px solid #eee; margin: 5px 0;">
+                <h4 style="margin: 0; color: #2b6cb0;">Szolgáltatások / Engedélyek</h4>
+
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Műszaki vizsga lejárata:</label>
+                        <input type="date" id="input-tech-inspection"
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Autópálya matrica:</label>
+                        <input type="text" id="input-vignette" placeholder="pl. Országos 2026"
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Tankolókártya:</label>
+                        <input type="text" id="input-fuel-card" placeholder="pl. MOL / Shell kártyaszám"
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="font-weight: bold;">Parkolási engedély:</label>
+                        <input type="text" id="input-parking-permit" placeholder="pl. XIII. kerület"
+                            style="width:100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                </div>
+
+                <button type="submit"
+                    style="background-color: #2b6cb0; color: white; border: none; padding: 12px; font-size: 16px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 10px;">
+                    Jármű mentése
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rejtett Kép / Logó feltöltők -->
+    <input type="file" id="logoFileInput" style="display: none;" accept="image/*" onchange="uploadLogoFile(this)">
+    <input type="file" id="carImageFileInput" style="display: none;" accept="image/*"
+        onchange="uploadCarImageFile(this)">
+
+    <script>
+        let allVehicles = [];
+        let currentWrenchVehicleId = null;
+        let currentVehicleMaintenanceRecords = [];
+        let activeLogoVehicleId = null;
+        let activeCarImageVehicleId = null;
+        let selectedVehicleIdForService = null;
+        let activeLeaseVehicleId = null;
+        let activeMileageVehicleId = null;
+        let selectedVehicleIdForDelete = null;
+
+        function getTechStatusClass(valStr) {
+            if (!valStr || valStr === "Add meg!" || valStr === "Nincs" || valStr === "Nincs adat") return "status-neutral";
+            let cleanStr = valStr.trim().replace(/\.$/, '').replace(/\./g, '-');
+            let parsedDate = new Date(cleanStr);
+            if (!isNaN(parsedDate.getTime()) && cleanStr.length >= 8) {
+                let today = new Date();
+                today.setHours(0, 0, 0, 0);
+                parsedDate.setHours(0, 0, 0, 0);
+                let diffDays = Math.ceil((parsedDate - today) / (1000 * 60 * 60 * 24));
+                if (diffDays < 0) return "status-danger";
+                if (diffDays <= 30) return "status-warning";
+                return "status-success";
+            }
+            return "status-success";
+        }
+
+        function getOperationalStatusClass(valStr) {
+            if (!valStr) return "status-danger";
+            let cleanVal = valStr.trim().toLowerCase();
+
+            if (cleanVal === "nincs" || cleanVal === "nincs adat" || cleanVal === "add meg!") {
+                return "status-danger";
+            }
+            return "status-success";
+        }
+
+        async function loadVehicleData() {
+            try {
+                const response = await fetch('/api/vehicle/list');
+                const data = await response.json();
+                allVehicles = data;
+                renderVehicleCards(allVehicles);
+                loadFilters();
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const targetId = urlParams.get('id');
+                if (targetId) {
+                    setTimeout(() => {
+                        const el = document.getElementById(`vehicle-card-${targetId}`);
+                        if (el) {
+                            el.classList.add('highlighted-car');
+
+                            if (!el.querySelector('.highlight-close-btn')) {
+                                const closeBtn = document.createElement('button');
+                                closeBtn.className = 'highlight-close-btn';
+                                closeBtn.innerHTML = '✕';
+                                closeBtn.title = 'Kiemelés megszüntetése';
+
+                                closeBtn.onclick = function (e) {
+                                    e.stopPropagation();
+                                    el.classList.remove('highlighted-car');
+                                    closeBtn.remove();
+                                };
+                                el.appendChild(closeBtn);
+                            }
+
+                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            window.history.replaceState({}, document.title, window.location.pathname);
+                        }
+                    }, 300);
+                }
+            } catch (err) {
+                console.error("Hiba az adatok betöltésekor:", err);
+            }
+        }
+
+        function renderVehicleCards(vehiclesList) {
+            const container = document.getElementById('vehicles-container');
+            if (!container) return;
+            container.innerHTML = "";
+
+            if (vehiclesList.length === 0) {
+                container.innerHTML = `<p style="padding: 20px; font-style: italic; color: #777;">Nincs a szűrésnek megfelelő gépjármű.</p>`;
+                return;
+            }
+
+            vehiclesList.forEach(car => {
+                const vehicleWrapper = document.createElement('div');
+                vehicleWrapper.className = `vehicle-wrapper ${car.in_service ? 'car-in-service-border' : ''}`;
+                vehicleWrapper.id = `vehicle-card-${car.id}`;
+
+                let remainingMonthsText = "N/A";
+                if (car.contract_end && car.contract_end !== "Add meg!") {
+                    let cleanEndDateStr = car.contract_end.trim().replace(/\.$/, '').replace(/\./g, '-');
+                    let endDate = new Date(cleanEndDateStr);
+                    let today = new Date();
+                    if (!isNaN(endDate.getTime())) {
+                        let months = (endDate.getFullYear() - today.getFullYear()) * 12 + (endDate.getMonth() - today.getMonth());
+                        remainingMonthsText = months > 0 ? months : 0;
+                    }
+                }
+
+                const vehicleDisplayName = `${car.brand} ${car.model} (${car.license_plate})`;
+
+                const serviceBtn = car.in_service
+                    ? `<button class="service-action-btn return-btn" onclick="returnFromMaintenance(${car.id})">🟢 Visszavétel szervizből</button>`
+                    : `<button class="service-action-btn send-btn" onclick="openServiceModal(${car.id}, '${vehicleDisplayName.replace(/'/g, "\\'")}')">🔧 Szervizbe küldés</button>`;
+
+                const serviceBadge = car.in_service ? `<span class="in-service-badge">🔴 SZERVIZBEN</span>` : '';
+                const maintenanceBanner = car.in_service && car.maintenance_reason
+                    ? `<div class="maintenance-reason-banner">⚠️ Szervizelés oka: <strong>${car.maintenance_reason}</strong></div>` : '';
+
+                const logoSrc = car.company_logo ? car.company_logo : '';
+                const logoHtml = logoSrc
+                    ? `<img src="${logoSrc}" alt="Logo">`
+                    : `<div class="fleet-logo-placeholder">Kattints a logó<br>feltöltéséhez</div>`;
+
+                vehicleWrapper.innerHTML = `
+                    ${maintenanceBanner}
+                    <div class="top-row">
+                        <div class="car-card ${car.in_service ? 'car-in-service-border' : ''}">
+                            <div class="car-card-blue">
+                                <div class="car-header">
+                                    <h3>
+                                        ${car.brand} ${car.model} ${car.trim} ${serviceBadge}
+                                        <button onclick="openSpecsModal(${car.id})" style="background-color: rgba(255, 255, 255, 0.2); color: white; border: 1px solid white; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; margin-left: 10px;">
+                                        Műszaki adatok
+                                        </button>       
+                                    </h3>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        ${serviceBtn}
+                                        <button class="delete-btn" onclick="openDeleteModal(${car.id}, '${vehicleDisplayName.replace(/'/g, "\\'")}')">🗑️ Archiválás</button>
+                                        <img src="Képek/wrench.png" class="wrench-icon" style="cursor:pointer;" onclick="openWrenchModal(${car.id})" alt="Maintenance" onerror="this.src='https://via.placeholder.com/20?text=W'">
+                                    </div>
+                                </div>
+                                <div class="car-main-content">
+                                    <img src="${car.car_image}" alt="${car.brand}" class="car-image" title="Kattints a kép cseréjéhez" onclick="triggerCarImageUpload(${car.id})" onerror="this.src='https://via.placeholder.com/300x150?text=No+Car+Image'">
+                                    <div class="lease-info">
+                                        <div class="lease-block" onclick="openLeaseModal(${car.id})" style="cursor: pointer;" title="Kattints a bérleti díj részleteiért">
+                                            <span class="lease-label">Bérleti díj</span>
+                                            <div class="lease-value"><span>${car.lease_amount} Ft</span></div>
+                                        </div>
+                                        <div class="lease-block tooltip-container">
+                                            <span class="lease-label">Hátralévő hónap</span>
+                                            <div class="lease-value">${remainingMonthsText} hónap</div>
+                                            <div class="tooltip-box">
+                                                <strong>Szerződés lejárata:</strong> ${car.contract_end || 'N/A'}<br>
+                                                <strong>Futamidő:</strong> ${car.contract_duration || 'N/A'}
+                                                <strong>Futásteljesítmény:</strong> ${car.contract_mileage ? car.contract_mileage + 'km' : 'N/A'}
+                                            </div>
+                                        </div>
+                                        <button onclick="openVehicleLogModal(${car.id})" style="background-color: #4a5568; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; width: 100%; margin-top: 5px;">
+                                            📜 Előzmények
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="car-card-white">
+                                <div class="info-grid">
+                                    <div class="info-item"><span>Rendszám:</span> <span class="editable" data-field="license_plate" data-id="${car.id}">${car.license_plate}</span></div>
+                                    <div class="info-item"><span>Motor:</span> <span class="editable" data-field="engine" data-id="${car.id}">${car.engine || 'N/A'}</span></div>
+                                    <div class="info-item"><span>Évjárat:</span> <span class="editable" data-field="year" data-id="${car.id}">${car.year}</span></div>
+                                    <div class="info-item"><span>Üzemanyagtípus:</span> <span class="editable" data-field="fuel_type" data-id="${car.id}">${car.fuel_type}</span></div>
+                                    <div class="info-item"><span>Márka:</span> <span class="editable" data-field="brand" data-id="${car.id}">${car.brand}</span></div>
+                                    <div class="info-item" onclick="openMileageModal(${car.id})" style="cursor: pointer;" title="Kattints a km előzmények megtekintéséhez">
+                                        <span>Aktuális Kilométer:</span> <strong style="color: #2b6cb0;">${car.mileage} km 🔍</strong>
+                                    </div>
+                                    <div class="info-item"><span>Sebességváltó:</span> <span class="editable" data-field="transmission" data-id="${car.id}">${car.transmission}</span></div>
+                                    <div class="info-item"><span>Típus:</span> <span class="editable" data-field="model" data-id="${car.id}">${car.model}</span></div>
+                                    <div class="info-item"><span>Felszereltség:</span> <span class="editable" data-field="trim" data-id="${car.id}">${car.trim}</span></div>
+                                    <div class="info-item"><span>Sofőr:</span> <span style="font-weight:bold; color:#1B7BC5;">${car.driver_name}</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="contact-card">
+                            <div class="fleet-logo-container">
+                                <div class="fleet-logo-circle" onclick="triggerLogoUpload(${car.id})" title="Kattints a logó cseréjéhez">
+                                    ${logoHtml}
+                                </div>
+                                <div class="company-name-text"><span class="editable" data-field="company_name" data-id="${car.id}">${car.company_name}</span></div>
+                            </div>
+                            <div class="contact-list">
+                                <div class="contact-item">
+                                    <div><span class="contact-label">Segélyszolgálat telefonszáma</span><br><span class="editable" data-field="sales_phone" data-id="${car.id}">${car.sales_phone}</span></div>
+                                </div>
+                                <div class="contact-item">
+                                    <div><span class="contact-label">Segélyszolgálat E-mail címe</span><br><span class="editable" data-field="sales_email" data-id="${car.id}">${car.sales_email}</span></div>
+                                </div>
+                                <div class="contact-item">
+                                    <div><span class="contact-label">Értékesítő telefonszáma</span><br><span class="editable" data-field="assistance_phone" data-id="${car.id}">${car.assistance_phone}</span></div>
+                                </div>
+                                <div class="contact-item">
+                                    <div><span class="contact-label">Értékesítő E-mail címe</span><br><span class="editable" data-field="assistance_email" data-id="${car.id}">${car.assistance_email}</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bottom-row" style="margin-top: 20px;">
+                        <div class="services-card">
+                            <div class="service-box ${getTechStatusClass(car.tech_inspection)}">
+                                <div class="service-box-title">🛠️ Műszaki vizsga</div>
+                                <div class="service-box-value"><span class="editable" data-field="tech_inspection" data-id="${car.id}">${car.tech_inspection}</span></div>
+                            </div>
+                            <div class="service-box ${getOperationalStatusClass(car.vignette)}">
+                                <div class="service-box-title">🛣️ Autópálya matrica</div>
+                                <div class="service-box-value"><span class="editable" data-field="vignette" data-id="${car.id}">${car.vignette}</span></div>
+                            </div>
+                            <div class="service-box ${getOperationalStatusClass(car.fuel_card)}">
+                                <div class="service-box-title">💳 Tankolókártya</div>
+                                <div class="service-box-value"><span class="editable" data-field="fuel_card" data-id="${car.id}">${car.fuel_card}</span></div>
+                            </div>
+                            <div class="service-box ${getOperationalStatusClass(car.parking_permit)}">
+                                <div class="service-box-title">🅿️ Parkolási Engedély</div>
+                                <div class="service-box-value"><span class="editable" data-field="parking_permit" data-id="${car.id}">${car.parking_permit}</span></div>
+                            </div>
+                        </div>
+
+                        <div class="comments-card">
+                            <h4>Megjegyzések</h4>
+                            <div class="comments-list" id="comments-list-${car.id}">
+                                <p style="color:#777; font-style:italic; font-size:12px;">Betöltés...</p>
+                            </div>
+                            <div class="comment-input-container">
+                                <input type="text" id="comment-input-${car.id}" class="comment-input" placeholder="Új megjegyzés írása..." onkeypress="handleCommentKeyPress(event, ${car.id})">
+                                <button class="comment-send-btn" onclick="addComment(${car.id})">Küldés</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(vehicleWrapper);
+                loadVehicleComments(car.id);
+            });
+            setupInlineEditing();
+        }
+
+        // --- KILOMÉTERÓRA MODAL FUNKCIÓK ---
+
+        async function openMileageModal(vehicleId) {
+            activeMileageVehicleId = vehicleId;
+            document.getElementById('newMileageFormContainer').style.display = 'none';
+            document.getElementById('newMileageAmountInput').value = '';
+            document.getElementById('mileageModal').style.display = 'block';
+            await loadMileageModalData(vehicleId);
+        }
+
+        async function loadMileageModalData(vehicleId) {
+            try {
+                const res = await fetch(`/api/vehicle/${vehicleId}/mileage-history`);
+                const data = await res.json();
+
+                document.getElementById('modalCurrentMileageValue').innerText = data.current_mileage ? `${data.current_mileage} km` : "0 km";
+                document.getElementById('modalMaxMileageValue').innerText = data.max_mileage || "Nincs beállítva";
+
+                const tableContainer = document.getElementById('modalMileageHistoryTable');
+                tableContainer.innerHTML = '';
+
+                if (!data.history || data.history.length === 0) {
+                    tableContainer.innerHTML = '<p style="color: #a0aec0; font-style: italic; font-size: 12px; text-align: center;">Nincsenek korábbi kilométer adatok.</p>';
+                    return;
+                }
+
+                data.history.forEach(item => {
+                    const row = document.createElement('div');
+                    row.style.cssText = "display: flex; justify-content: space-between; align-items: center; padding: 6px 4px; border-bottom: 1px dashed #e2e8f0; font-size: 13px;";
+                    row.innerHTML = `
+                        <span style="width: 50%; font-weight: bold; color: #2d3748;">${item.mileage} km</span>
+                        <div style="width: 50%; display: flex; justify-content: flex-end; align-items: center; gap: 8px;">
+                            <span style="color: #718096; font-size: 11px;">${item.created_at}</span>
+                            <button onclick="deleteMileageHistoryItem(${item.id})" style="background: #e53e3e; color: white; border: none; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: bold;">🗑️</button>
+                        </div>
+                    `;
+                    tableContainer.appendChild(row);
+                });
+            } catch (e) { console.error("Hiba a km adatok betöltésekor:", e); }
+        }
+
+        function toggleNewMileageForm() {
+            const container = document.getElementById('newMileageFormContainer');
+            container.style.display = container.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function submitNewMileageAmount() {
+            if (!activeMileageVehicleId) return;
+
+            const inputField = document.getElementById('newMileageAmountInput');
+            const mileageVal = inputField.value.trim();
+
+            if (!mileageVal || isNaN(mileageVal) || parseInt(mileageVal) < 0) {
+                alert("Kérjük, adj meg egy érvényes, pozitív km állást!");
+                inputField.focus();
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/vehicle/${activeMileageVehicleId}/update-mileage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mileage: mileageVal })
+                });
+
+                if (response.ok) {
+                    inputField.value = '';
+                    document.getElementById('newMileageFormContainer').style.display = 'none';
+                    await loadMileageModalData(activeMileageVehicleId);
+                    loadVehicleData();
+                } else {
+                    const err = await response.json();
+                    alert("Hiba a mentés során: " + (err.detail || "Ismeretlen hiba"));
+                }
+            } catch (e) {
+                console.error("Hiba a km állás mentésekor:", e);
+            }
+        }
+
+        async function deleteMileageHistoryItem(historyId) {
+            if (!confirm("Biztosan törölni szeretnéd ezt a korábbi km állás tételt?")) return;
+            try {
+                const res = await fetch(`/api/vehicle/mileage-history/${historyId}`, {
+                    method: 'DELETE'
+                });
+                if (res.ok) {
+                    await loadMileageModalData(activeMileageVehicleId);
+                    loadVehicleData();
+                } else {
+                    const err = await res.json();
+                    alert("Hiba a törlés során: " + (err.detail || "Ismeretlen hiba"));
+                }
+            } catch (e) {
+                console.error("Hiba történt:", e);
+            }
+        }
+
+        // --- INLINE EDITING ---
+
+        function setupInlineEditing() {
+            document.querySelectorAll('.editable, .editable-modal').forEach(element => {
+                if (element.getAttribute('data-bound') === 'true') return;
+                element.setAttribute('data-bound', 'true');
+
+                element.addEventListener('dblclick', function () {
+                    if (this.querySelector('input')) return;
+                    const carId = this.getAttribute('data-id');
+                    if (!carId) return;
+
+                    const currentText = this.innerText.trim();
+                    const fieldName = this.getAttribute('data-field');
+
+                    const input = document.createElement('input');
+
+                    if (fieldName === 'mileage' || fieldName === 'lease_amount') {
+                        input.type = 'number';
+                        input.min = '0';
+                    } else {
+                        input.type = 'text';
+                    }
+
+                    input.value = currentText.replace(' km', '').replace(' Ft', '');
+                    input.style.width = '100%';
+                    input.style.padding = '4px';
+
+                    if (fieldName === 'license_plate') {
+                        input.style.textTransform = 'uppercase';
+                        input.addEventListener('input', () => {
+                            input.value = input.value.toUpperCase();
+                        });
+                    }
+
+                    this.innerText = '';
+                    this.appendChild(input);
+                    input.focus();
+
+                    let isSaving = false;
+                    const save = () => {
+                        if (isSaving) return;
+                        let newValue = input.value.trim();
+
+                        if (fieldName === 'license_plate') {
+                            newValue = newValue.toUpperCase();
+                            const plateRegex = /^([A-Z]{3}-?\d{3}|[A-Z]{2}-?[A-Z]{2}-?\d{3})$/;
+                            if (!plateRegex.test(newValue)) {
+                                alert("Érvénytelen rendszám formátum! (Pl. ABC-123 vagy AA-AA-123)");
+                                this.innerText = currentText;
+                                return;
+                            }
+                        }
+
+                        if (fieldName === 'mileage') {
+                            if (newValue === "" || isNaN(newValue) || parseInt(newValue, 10) < 0) {
+                                alert("A kilométeróra állása nem lehet negatív szám!");
+                                this.innerText = currentText;
+                                return;
+                            }
+                        }
+
+                        if (newValue === "") {
+                            this.innerText = currentText;
+                            return;
+                        }
+
+                        isSaving = true;
+
+                        fetch(`/api/vehicle/update/${carId}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ field: fieldName, value: newValue })
+                        })
+                            .then(res => res.json())
+                            .then(response => {
+                                if (response.status === "success") {
+                                    this.innerText = newValue;
+                                    loadVehicleData();
+                                } else {
+                                    alert(response.detail || "Hiba a mentés során");
+                                    this.innerText = currentText;
+                                }
+                            })
+                            .catch(() => { this.innerText = currentText; });
+                    };
+
+                    input.addEventListener('blur', save);
+                    input.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+                    });
+                });
+            });
+        }
+
+        function openWrenchModal(vehicleId) {
+            currentWrenchVehicleId = vehicleId;
+            document.getElementById('wrenchModal').style.display = "block";
+            document.getElementById('uploadDocName').value = "";
+            document.getElementById('searchMaintenanceInput').value = "";
+            loadMaintenanceRecords(vehicleId);
+        }
+
+        async function loadMaintenanceRecords(vehicleId) {
+            const container = document.getElementById('invoiceListContainer');
+            container.innerHTML = `<p style="color: #777; font-style: italic; text-align: center;">Betöltés...</p>`;
+            try {
+                const res = await fetch(`/api/vehicle/${vehicleId}/maintenance`);
+                const records = await res.json();
+                currentVehicleMaintenanceRecords = records;
+                renderMaintenanceList(currentVehicleMaintenanceRecords);
+            } catch (e) {
+                console.error("Hiba a karbantartási rekordok betöltésekor:", e);
+                container.innerHTML = `<p style="color: red; text-align: center;">Hiba a dokumentumok betöltésekor.</p>`;
+            }
+        }
+
+        function renderMaintenanceList(records) {
+            const container = document.getElementById('invoiceListContainer');
+            container.innerHTML = "";
+
+            if (!records || records.length === 0) {
+                container.innerHTML = `<p style="color: #777; font-style: italic; text-align: center;">Nincs a keresésnek megfelelő dokumentum.</p>`;
+                return;
+            }
+
+            records.forEach(rec => {
+                const row = document.createElement('div');
+                row.className = "invoice-row";
+                row.style.cssText = "display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #f8f9fa; border-radius: 6px; margin-bottom: 6px; border: 1px solid #e2e8f0;";
+                row.innerHTML = `
+                    <div class="invoice-info" onclick="window.open('${rec.file_path}', '_blank')" style="cursor: pointer; display: flex; gap: 10px; align-items: center;">
+                        <span class="invoice-name" style="color: #1B7BC5; font-weight: bold;">📄 ${rec.custom_name}</span>
+                        <span class="invoice-date" style="font-size: 11px; color: #777;">Feltöltve: ${rec.uploaded_at} (${rec.filename || rec.file_name || ''})</span>
+                    </div>
+                    <button class="invoice-delete-btn" onclick="deleteMaintenanceRecord(${rec.id})" style="background: #E53E3E; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px;">Törlés</button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function filterMaintenanceRecords() {
+            const query = document.getElementById('searchMaintenanceInput').value.toLowerCase().trim();
+
+            if (!query) {
+                renderMaintenanceList(currentVehicleMaintenanceRecords);
+                return;
+            }
+
+            const filtered = currentVehicleMaintenanceRecords.filter(rec => {
+                const nameMatch = rec.custom_name && rec.custom_name.toLowerCase().includes(query);
+                const fileMatch = (rec.filename || rec.file_name || "").toLowerCase().includes(query);
+                const dateMatch = rec.uploaded_at && rec.uploaded_at.toLowerCase().includes(query);
+
+                return nameMatch || fileMatch || dateMatch;
+            });
+
+            renderMaintenanceList(filtered);
+        }
+
+        async function deleteMaintenanceRecord(recordId) {
+            if (!confirm("Biztosan törölni szeretnéd ezt a dokumentumot?")) return;
+            try {
+                const res = await fetch(`/api/maintenance/${recordId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    loadMaintenanceRecords(currentWrenchVehicleId);
+                }
+            } catch (e) {
+                console.error("Hiba a dokumentum törlésekor:", e);
+            }
+        }
+
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+
+        if (dropZone && fileInput) {
+            dropZone.onclick = () => fileInput.click();
+            dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.backgroundColor = '#d8ebff'; };
+            dropZone.ondragleave = () => { dropZone.style.backgroundColor = '#f0f7ff'; };
+            dropZone.ondrop = (e) => {
+                e.preventDefault();
+                dropZone.style.backgroundColor = '#f0f7ff';
+                if (e.dataTransfer.files.length > 0) {
+                    uploadMaintenanceFile(e.dataTransfer.files[0]);
+                }
+            };
+            fileInput.onchange = () => {
+                if (fileInput.files.length > 0) {
+                    uploadMaintenanceFile(fileInput.files[0]);
+                }
+            };
+        }
+
+        async function uploadMaintenanceFile(file) {
+            const customNameInput = document.getElementById('uploadDocName');
+            const customName = customNameInput.value.trim();
+
+            if (!customName) {
+                alert("Kérjük, add meg a dokumentum nevét a feltöltés előtt!");
+                customNameInput.focus();
+                return;
+            }
+
+            if (!currentWrenchVehicleId) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('custom_name', customName);
+
+            try {
+                const res = await fetch(`/api/vehicle/${currentWrenchVehicleId}/maintenance`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (res.ok) {
+                    customNameInput.value = '';
+                    fileInput.value = '';
+                    loadMaintenanceRecords(currentWrenchVehicleId);
+                } else {
+                    alert("Hiba történt a fájl feltöltése során!");
+                }
+            } catch (e) {
+                console.error("Feltöltési hiba:", e);
+            }
+        }
+
+        async function openLeaseModal(vehicleId) {
+            activeLeaseVehicleId = vehicleId;
+            document.getElementById('newLeaseFormContainer').style.display = 'none';
+            document.getElementById('newLeaseAmountInput').value = '';
+            document.getElementById('leaseModal').style.display = 'block';
+            await loadLeaseModalData(vehicleId);
+        }
+
+        async function loadLeaseModalData(vehicleId) {
+            try {
+                const res = await fetch(`/api/vehicle/${vehicleId}/lease-history`);
+                const data = await res.json();
+                document.getElementById('modalCurrentLeaseValue').innerText = data.current_lease ? `${data.current_lease} Ft` : "-";
+                const historyList = document.getElementById('modalLeaseHistoryList');
+                historyList.innerHTML = '';
+                if (!data.history || data.history.length === 0) {
+                    historyList.innerHTML = '<p style="color: #a0aec0; font-style: italic; font-size: 12px; text-align: center;">Nincsenek korábbi bérleti díjak.</p>';
+                    return;
+                }
+                data.history.forEach(item => {
+                    const row = document.createElement('div');
+                    row.style.cssText = "display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-bottom: 1px dashed #e2e8f0; font-size: 13px;";
+                    row.innerHTML = `
+                        <div>
+                            <span style="color: #718096; margin-right: 8px;">${item.created_at}</span>
+                            <strong style="color: #2d3748;">${item.amount} Ft</strong>
+                        </div>
+                        <button onclick="deleteLeaseHistoryItem(${item.id})" style="background: #e53e3e; color: white; border: none; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: bold;">🗑️</button>
+                    `;
+                    historyList.appendChild(row);
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        function toggleNewLeaseForm() {
+            const container = document.getElementById('newLeaseFormContainer');
+            container.style.display = container.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function submitNewLeaseAmount() {
+            if (!activeLeaseVehicleId) return;
+
+            const inputField = document.getElementById('newLeaseAmountInput');
+            const amountVal = inputField.value.trim();
+
+            if (!amountVal) {
+                alert("Kérjük, adj meg egy érvényes összeget!");
+                inputField.focus();
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/vehicle/${activeLeaseVehicleId}/update-lease`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount: amountVal })
+                });
+
+                if (response.ok) {
+                    inputField.value = '';
+                    document.getElementById('newLeaseFormContainer').style.display = 'none';
+                    await loadLeaseModalData(activeLeaseVehicleId);
+                    loadVehicleData();
+                } else {
+                    const err = await response.json();
+                    alert("Hiba a mentés során: " + (err.detail || "Ismeretlen hiba"));
+                }
+            } catch (e) {
+                console.error("Hiba a bérleti díj mentésekor:", e);
+                alert("Hiba történt a hálózati kommunikáció során.");
+            }
+        }
+
+        async function deleteLeaseHistoryItem(historyId) {
+            if (!confirm("Biztosan törölni szeretnéd ezt a korábbi bérleti díj tételt?")) return;
+            try {
+                const res = await fetch(`/api/vehicle/lease-history/${historyId}`, {
+                    method: 'DELETE'
+                });
+                if (res.ok) {
+                    await loadLeaseModalData(activeLeaseVehicleId);
+                    loadVehicleData();
+                } else {
+                    const err = await res.json();
+                    alert("Hiba a törlés során: " + (err.detail || "Ismeretlen hiba"));
+                }
+            } catch (e) {
+                console.error("Hiba történt:", e);
+            }
+        }
+
+        async function openVehicleLogModal(vehicleId) {
+            document.getElementById('vehicleLogModal').style.display = "block";
+            const container = document.getElementById('vehicleLogList');
+            container.innerHTML = `<p style="color: #777; font-style: italic; text-align: center;">Betöltés...</p>`;
+            try {
+                const res = await fetch(`/api/vehicle/${vehicleId}/history`);
+                const historyData = await res.json();
+                container.innerHTML = "";
+                if (!historyData || historyData.length === 0) {
+                    container.innerHTML = `<p style="color: #a0aec0; font-style: italic; font-size: 13px; text-align: center;">Nincsenek rögzített módosítások.</p>`;
+                    return;
+                }
+                historyData.forEach(h => {
+                    const row = document.createElement('div');
+                    row.style.cssText = "background: #f7fafc; padding: 10px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;";
+                    row.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                            <strong style="color: #2b6cb0;">${h.field_name}</strong>
+                            <span style="color: #718096; font-size: 11px;">${h.updated_at}</span>
+                        </div>
+                        <div style="color: #4a5568; font-size: 12px;">
+                            Régi: <span style="text-decoration: line-through; color: #e53e3e;">${h.old_value || '(üres)'}</span> ➔ 
+                            Új: <strong style="color: #38a169;">${h.new_value}</strong>
+                        </div>
+                    `;
+                    container.appendChild(row);
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        function openVehicleHistoryModal() {
+            document.getElementById('vehicleHistoryModal').style.display = "block";
+            const container = document.getElementById('vehicleHistoryList');
+            container.innerHTML = `<p style="color: #777; font-style: italic; text-align: center;">Betöltés...</p>`;
+            fetch('/api/vehicle/history/list')
+                .then(res => res.json())
+                .then(data => {
+                    container.innerHTML = "";
+                    if (!data || data.length === 0) {
+                        container.innerHTML = `<p style="color: #777; font-style: italic; text-align: center;">Nincs archivált gépjármű előzmény.</p>`;
+                        return;
+                    }
+                    data.forEach(h => {
+                        const row = document.createElement('div');
+                        row.style.cssText = "background: #f7fafc; padding: 10px 15px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 13px;";
+                        row.innerHTML = `<strong>${h.brand} ${h.model}</strong> (${h.license_plate})<br><span style="color: #718096; font-size: 11px;">Törölve: ${h.deleted_at}</span>`;
+                        container.appendChild(row);
+                    });
+                });
+        }
+
+        function openServiceModal(vehicleId, vehicleDisplayName) {
+            selectedVehicleIdForService = vehicleId;
+            document.getElementById('serviceModalVehicleName').innerText = vehicleDisplayName;
+            document.getElementById('serviceReasonInput').value = '';
+            document.getElementById('serviceReasonError').style.display = 'none';
+            document.getElementById('serviceConfirmModal').style.display = 'block';
+        }
+
+        async function submitSendToService() {
+            const reasonInput = document.getElementById('serviceReasonInput');
+            const reason = reasonInput.value.trim();
+            const errorText = document.getElementById('serviceReasonError');
+            if (!reason) {
+                errorText.style.display = 'block';
+                reasonInput.focus();
+                return;
+            }
+            try {
+                const res = await fetch(`/api/vehicle/send-to-maintenance/${selectedVehicleIdForService}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason: reason })
+                });
+                if (res.ok) {
+                    closeModal('serviceConfirmModal');
+                    loadVehicleData();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function returnFromMaintenance(vehicleId) {
+            if (!confirm("Biztosan visszaveszed az autót a szervizből?")) return;
+            try {
+                const res = await fetch(`/api/vehicle/return-from-maintenance/${vehicleId}`, { method: 'POST' });
+                if (res.ok) loadVehicleData();
+            } catch (e) { console.error(e); }
+        }
+
+        function triggerLogoUpload(vehicleId) {
+            activeLogoVehicleId = vehicleId;
+            document.getElementById('logoFileInput').click();
+        }
+
+        async function uploadLogoFile(input) {
+            if (!input.files || input.files.length === 0) return;
+            const formData = new FormData();
+            formData.append('file', input.files[0]);
+            try {
+                const res = await fetch(`/api/vehicle/upload-logo/${activeLogoVehicleId}`, { method: 'POST', body: formData });
+                if (res.ok) loadVehicleData();
+            } catch (e) { console.error(e); }
+            input.value = '';
+        }
+
+        function triggerCarImageUpload(vehicleId) {
+            activeCarImageVehicleId = vehicleId;
+            document.getElementById('carImageFileInput').click();
+        }
+
+        async function uploadCarImageFile(input) {
+            if (!input.files || input.files.length === 0) return;
+            const formData = new FormData();
+            formData.append('file', input.files[0]);
+            try {
+                const res = await fetch(`/api/vehicle/upload-image/${activeCarImageVehicleId}`, { method: 'POST', body: formData });
+                if (res.ok) loadVehicleData();
+            } catch (e) { console.error(e); }
+            input.value = '';
+        }
+
+        async function loadVehicleComments(vehicleId) {
+            const container = document.getElementById(`comments-list-${vehicleId}`);
+            if (!container) return;
+            try {
+                const res = await fetch(`/api/vehicle/${vehicleId}/comments`);
+                const comments = await res.json();
+                container.innerHTML = '';
+                if (comments.length === 0) {
+                    container.innerHTML = '<p style="color:#a0aec0; font-style:italic; font-size:12px;">Nincs megjegyzés.</p>';
+                    return;
+                }
+                comments.forEach(c => {
+                    container.innerHTML += `
+                        <div class="comment-item">
+                            <div class="comment-header">
+                                <span class="comment-date">${c.created_at}</span>
+                                <button class="comment-delete-btn" onclick="deleteComment(${c.id}, ${vehicleId})">✕</button>
+                            </div>
+                            <div class="comment-text">${c.text}</div>
+                        </div>`;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        async function addComment(vehicleId) {
+            const input = document.getElementById(`comment-input-${vehicleId}`);
+            const text = input.value.trim();
+            if (!text) return;
+            try {
+                const res = await fetch(`/api/vehicle/${vehicleId}/comments`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+                if (res.ok) {
+                    input.value = '';
+                    loadVehicleComments(vehicleId);
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function handleCommentKeyPress(e, vehicleId) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addComment(vehicleId);
+            }
+        }
+
+        async function deleteComment(commentId, vehicleId) {
+            try {
+                const res = await fetch(`/api/comment/${commentId}`, { method: 'DELETE' });
+                if (res.ok) loadVehicleComments(vehicleId);
+            } catch (e) { console.error(e); }
+        }
+
+        function filterVehicles() {
+            const searchText = document.getElementById('plateFilterInput').value.toUpperCase().trim();
+            const checkedBrands = Array.from(document.querySelectorAll('input[data-type="brand"]:checked')).map(el => el.value.toLowerCase());
+            const checkedModels = Array.from(document.querySelectorAll('input[data-type="model"]:checked')).map(el => el.value.toLowerCase());
+            const checkedTrims = Array.from(document.querySelectorAll('input[data-type="trim"]:checked')).map(el => el.value.toLowerCase());
+            const checkedFuelTypes = Array.from(document.querySelectorAll('input[data-type="fuel_type"]:checked')).map(el => el.value.toLowerCase());
+            const checkedYears = Array.from(document.querySelectorAll('input[data-type="year"]:checked')).map(el => el.value.toLowerCase());
+            const checkedEngines = Array.from(document.querySelectorAll('input[data-type="engine"]:checked')).map(el => el.value.toLowerCase());
+
+            const filtered = allVehicles.filter(car => {
+                const matchesPlate = !searchText || (car.license_plate && car.license_plate.toUpperCase().includes(searchText));
+                const matchesBrand = checkedBrands.length === 0 || (car.brand && checkedBrands.includes(car.brand.toLowerCase()));
+                const matchesModel = checkedModels.length === 0 || (car.model && checkedModels.includes(car.model.toLowerCase()));
+                const matchesTrim = checkedTrims.length === 0 || (car.trim && checkedTrims.includes(car.trim.toLowerCase()));
+                const matchesFuelType = checkedFuelTypes.length === 0 || (car.fuel_type && checkedFuelTypes.includes(car.fuel_type.toLowerCase()));
+                const matchesYear = checkedYears.length === 0 || (car.year && checkedYears.includes(car.year.toLowerCase()));
+                const matchesEngine = checkedEngines.length === 0 || (car.engine && checkedEngines.includes(car.engine.toLowerCase()));
+                return matchesPlate && matchesBrand && matchesModel && matchesTrim && matchesFuelType && matchesYear && matchesEngine;
+            });
+            renderVehicleCards(filtered);
+        }
+
+        function loadFilters() {
+            fetch('/api/filters')
+                .then(res => res.json())
+                .then(data => {
+                    const mapping = {
+                        'brand': data.brands, 'model': data.models, 'trim': data.trims,
+                        'engine': data.engines, 'fuel_type': data.fuel_types, 'year': data.years
+                    };
+                    for (const [key, values] of Object.entries(mapping)) {
+                        const container = document.querySelector(`.filter-group[data-key="${key}"] .items`);
+                        if (container && values) {
+                            container.innerHTML = '';
+                            values.forEach(val => {
+                                container.innerHTML += `
+                                    <div class="checkbox-item">
+                                        <input type="checkbox" data-type="${key}" value="${val}" onchange="filterVehicles()"> ${val}
+                                    </div>`;
+                            });
+                        }
+                    }
+                });
+        }
+
+        function openDeleteModal(carId, vehicleDisplayName) {
+            selectedVehicleIdForDelete = carId;
+            document.getElementById('deleteModalVehicleName').innerText = vehicleDisplayName;
+            document.getElementById('deleteConfirmModal').style.display = "block";
+        }
+
+        function confirmDeleteVehicleSubmit() {
+            if (!selectedVehicleIdForDelete) return;
+            fetch(`/api/vehicle/delete/${selectedVehicleIdForDelete}`, { method: 'DELETE' })
+                .then(res => {
+                    if (res.ok) {
+                        closeModal('deleteConfirmModal');
+                        loadVehicleData();
+                    } else { alert("Hiba történt a törlés során!"); }
+                });
+        }
+
+        function calculateDuration() {
+            const startVal = document.getElementById('input-contract-start').value;
+            const endVal = document.getElementById('input-contract-end').value;
+            const durationInput = document.getElementById('input-contract-duration');
+            if (startVal && endVal) {
+                const start = new Date(startVal);
+                const end = new Date(endVal);
+                if (end <= start) { durationInput.value = "Érvénytelen dátumok!"; return; }
+                let months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+                durationInput.value = months + " hónap";
+            } else { durationInput.value = ""; }
+        }
+
+        function openSpecsModal(vehicleId) {
+            document.getElementById('infoModal').style.display = "block";
+            document.querySelectorAll('#infoModal .editable-modal').forEach(el => { el.setAttribute('data-id', vehicleId); });
+            fetch(`/api/vehicle/specs/${vehicleId}`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('modal-color').innerText = data.color || "Add meg!";
+                    document.getElementById('modal-interior').innerText = data.interior || "Add meg!";
+                    document.getElementById('modal-wheels').innerText = data.wheels || "Add meg!";
+                    document.getElementById('modal-headlights').innerText = data.headlights || "Add meg!";
+                    document.getElementById('modal-extras').innerText = Array.isArray(data.extras) ? data.extras.join(', ') : (data.extras || "Add meg!");
+                    setupInlineEditing();
+                });
+        }
+
+        const addBtn = document.getElementById('addVehicleBtn');
+        if (addBtn) addBtn.onclick = () => document.getElementById('addVehicleModal').style.display = "block";
+
+        function closeModal(id) { document.getElementById(id).style.display = "none"; }
+        window.onclick = function (e) { if (e.target.classList.contains('modal')) e.target.style.display = "none"; };
+
+        document.getElementById('addVehicleForm').onsubmit = async function (e) {
+            e.preventDefault();
+            const payload = {
+                license_plate: document.getElementById('input-plate').value,
+                brand: document.getElementById('input-brand').value,
+                model: document.getElementById('input-model').value,
+                trim: document.getElementById('input-trim').value,
+                color: document.getElementById('input-color').value,
+                year: String(document.getElementById('input-year').value),
+                fuel_type: document.getElementById('input-fuel').value,
+                transmission: document.getElementById('input-transmission').value,
+                engine: document.getElementById('input-engine').value,
+                mileage: String(document.getElementById('input-mileage').value),
+                lease_amount: String(document.getElementById('input-lease').value),
+                contract_start: document.getElementById('input-contract-start').value,
+                contract_end: document.getElementById('input-contract-end').value,
+                contract_duration: document.getElementById('input-contract-duration').value,
+                contract_mileage: String(document.getElementById('input-contract-mileage').value),
+                tech_inspection: document.getElementById('input-tech-inspection').value || "Add meg!",
+                vignette: document.getElementById('input-vignette').value || "Add meg!",
+                fuel_card: document.getElementById('input-fuel-card').value || "Add meg!",
+                parking_permit: document.getElementById('input-parking-permit').value || "Add meg!"
+            };
+
+            try {
+                const response = await fetch('/api/vehicle/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (response.ok) {
+                    closeModal('addVehicleModal');
+                    document.getElementById('addVehicleForm').reset();
+                    loadVehicleData();
+                } else {
+                    const err = await response.json();
+                    alert("Hiba a mentés során: " + (err.detail ? (typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail)) : "Ismeretlen hiba"));
+                }
+            } catch (err) { console.error(err); }
+        };
+
+        window.onload = loadVehicleData;
+    </script>
+</body>
+
+</html>

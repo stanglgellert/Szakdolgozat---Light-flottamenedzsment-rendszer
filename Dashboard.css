@@ -1,0 +1,341 @@
+/* Alapok */
+body,
+html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: 'Roboto', sans-serif;
+    background-color: #E6E8EF;
+    color: #333;
+}
+
+/* Fő konténer */
+.container {
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* --- NAVIGÁCIÓS SÁV --- */
+.navbar {
+    width: 100%;
+    height: 80px;
+    background: #1B7BC5;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    box-sizing: border-box;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+}
+
+.logo-container {
+    width: 150px;
+}
+
+.main-logo {
+    height: 80px;
+    width: auto;
+    filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.2));
+}
+
+.menu {
+    display: flex;
+    gap: 250px;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 100%;
+}
+
+.nav-item {
+    color: #FFFFFF;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 20px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    position: relative;
+    white-space: nowrap;
+}
+
+.nav-item.active .underline {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 6px;
+    background: #86CE5C;
+}
+
+.user-placeholder {
+    width: 200px;
+}
+
+/* --- DASHBOARD KONTEINER & KPI KÁRTYÁK --- */
+.dashboard-container {
+    max-width: 1200px;
+    margin: 110px auto 60px auto;
+    padding: 0 20px 40px 20px;
+}
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.kpi-card {
+    background: white;
+    border-radius: 12px;
+    padding: 18px 15px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+}
+
+.kpi-card-highlight {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+    border: 1px solid #cbd5e0;
+}
+
+.kpi-icon {
+    font-size: 28px;
+    line-height: 1;
+}
+
+.kpi-title {
+    font-size: 11px;
+    color: #718096;
+    text-transform: uppercase;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+}
+
+.kpi-value {
+    font-size: 20px;
+    font-weight: bold;
+    color: #1B7BC5;
+    margin-top: 4px;
+    white-space: nowrap;
+}
+
+/* --- CHARTS / DINAMIKUSAN TÁGULÓ KÁRTYÁK --- */
+.charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    align-items: start;
+    /* Biztosítja, hogy a lenyitott kártya függetlenül növekedhessen */
+}
+
+.chart-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    min-height: 380px;
+    /* ALAP BIZTONSÁGI MAGASSÁG (ALAPNAK EGYFORMA) */
+    height: auto;
+    /* LENYITÁSKOR TUD NÖVEKEDNI */
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    transition: box-shadow 0.2s ease;
+}
+
+.chart-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #edf2f7;
+    padding-bottom: 12px;
+    min-height: 35px;
+}
+
+.chart-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #2d3748;
+}
+
+.cost-select {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e0;
+    font-size: 12px;
+    font-weight: bold;
+    color: #2d3748;
+    background-color: #f7fafc;
+    outline: none;
+    cursor: pointer;
+}
+
+.chart-content {
+    margin-top: 15px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.chart-container-box {
+    position: relative;
+    height: 220px;
+    /* DIAGRAMOK FIX MAGASSÁGA */
+    width: 100%;
+}
+
+/* LENYITHATÓ LISTA STÍLUSAI */
+.list-toggle-btn {
+    width: 100%;
+    background: #edf2f7;
+    color: #4a5568;
+    border: none;
+    padding: 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.list-toggle-btn:hover {
+    background: #e2e8f0;
+    color: #2d3748;
+}
+
+.collapsible-data-list {
+    max-height: 300px;
+    /* BŐSÉGES HELY A LISTÁNAK */
+    overflow-y: auto;
+    margin-top: 10px;
+}
+
+.collapsible-data-list.collapsed {
+    display: none;
+}
+
+.data-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.data-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: #f7fafc;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+/* --- KÖTELEZŐ HATÁRIDŐK --- */
+.deadlines-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.deadlines-header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    border-bottom: 1px solid #edf2f7;
+    padding-bottom: 12px;
+    position: relative;
+}
+
+.deadlines-header h2 {
+    margin: 0;
+    font-size: 18px;
+    color: #2d3748;
+    text-align: center;
+}
+
+.deadlines-badge {
+    background: #e2e8f0;
+    color: #4a5568;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.deadlines-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.deadline-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.deadline-warning {
+    background: #fffaf0;
+    border-left: 5px solid #ed8936;
+}
+
+.deadline-urgent {
+    background: #fff5f5;
+    border-left: 5px solid #e53e3e;
+}
+
+.deadline-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.deadline-type {
+    color: #718096;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.deadline-date {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.days-tag {
+    background: rgba(0, 0, 0, 0.06);
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 12px;
+}

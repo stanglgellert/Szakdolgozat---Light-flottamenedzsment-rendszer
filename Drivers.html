@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet Management - Drivers</title>
+    <link rel="stylesheet" href="/static/Drivers.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        .checkbox-list-container {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 8px 12px;
+            background: #f9f9f9;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .checkbox-item-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="navbar">
+        <div class="logo-container">
+            <img src="Képek/Logo.png" alt="Logo" class="main-logo"
+                onerror="this.src='https://via.placeholder.com/80x40?text=Logo'">
+        </div>
+
+        <nav class="menu">
+            <a href="/dashboard" class="nav-item">Dashboard</a>
+            <a href="/vehicles" class="nav-item">Járművek</a>
+            <a href="/drivers" class="nav-item active">
+                Sofőrök
+                <div class="underline"></div>
+            </a>
+        </nav>
+
+        <div class="user-placeholder"></div>
+    </header>
+
+    <div class="drivers-page-wrapper">
+        <main class="drivers-container" id="driversGrid"></main>
+
+        <aside class="action-sidebar">
+            <button id="addDriverBtn" class="add-driver-button">+ Új Sofőr</button>
+            <button id="deleteDriverBtn" class="delete-driver-button" onclick="toggleDeleteMode()">🗑️ Törlés</button>
+            <button id="historyDriverBtn" class="history-driver-button" onclick="openHistoryModal()">📜
+                Előzmények</button>
+        </aside>
+    </div>
+
+    <div id="addDriverModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('addDriverModal')">&times;</span>
+            <div class="modal-header">
+                <h2>Új Sofőr Rögzítése</h2>
+            </div>
+            <form id="addDriverForm">
+                <div class="form-group">
+                    <label>Sofőr Neve:</label>
+                    <input type="text" id="driverName" placeholder="pl. Kovács Gábor" required>
+                </div>
+                <div class="form-group">
+                    <label>Pozíciója:</label>
+                    <input type="text" id="driverPosition" placeholder="pl. Senior Értékesítő" required>
+                </div>
+                <div class="form-group">
+                    <label>Hozzárendelt autók (Válassz ki egyet vagy többet):</label>
+                    <div id="addDriverCheckboxes" class="checkbox-list-container">
+                    </div>
+                </div>
+                <div class="form-group checkbox-group">
+                    <label for="driverPrivateUse">Használhatja privát célra:</label>
+                    <input type="checkbox" id="driverPrivateUse" checked>
+                </div>
+                <button type="submit" class="submit-btn">Sofőr Mentése</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="editDriverModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('editDriverModal')">&times;</span>
+            <div class="modal-header">
+                <h2>Sofőr Adatainak Módosítása</h2>
+            </div>
+            <form id="editDriverForm">
+                <input type="hidden" id="editDriverId">
+                <div class="form-group">
+                    <label>Sofőr Neve:</label>
+                    <input type="text" id="editDriverName" required>
+                </div>
+                <div class="form-group">
+                    <label>Pozíciója:</label>
+                    <input type="text" id="editDriverPosition" required>
+                </div>
+                <div class="form-group">
+                    <label>Hozzárendelt autók:</label>
+                    <div id="editDriverCheckboxes" class="checkbox-list-container">
+                    </div>
+                </div>
+                <button type="submit" class="submit-btn" style="background-color: #1B7BC5;">Módosítások Mentése</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="docsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('docsModal')">&times;</span>
+            <div class="modal-header">
+                <h2>Sofőr Iratok És Dokumentumok</h2>
+            </div>
+            <div id="docListContainer" class="doc-list-container"></div>
+            <div class="upload-zone-container">
+                <input type="text" id="uploadDocName" class="upload-input-name" placeholder="Dokumentum megnevezése...">
+                <div class="upload-zone" id="dropZone">
+                    <p>Húzd ide a fájlt (Drag & Drop) vagy kattints a feltöltéshez</p>
+                    <input type="file" id="fileInput" style="display: none;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="historyModal" class="modal">
+        <div class="modal-content" style="max-width: 650px;">
+            <span class="close" onclick="closeModal('historyModal')">&times;</span>
+            <div class="modal-header">
+                <h2>📜 Sofőr Előzmények</h2>
+            </div>
+            <div id="historyListContainer" class="history-list-container"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentDriverForDocs = null;
+        let isDeleteMode = false;
+        let allDriversList = [];
+
+        async function loadDrivers() {
+            try {
+                const res = await fetch('/api/driver/list');
+                const drivers = await res.json();
+                allDriversList = drivers;
+                const container = document.getElementById('driversGrid');
+                container.innerHTML = '';
+
+                if (drivers.length === 0) {
+                    container.innerHTML = '<p style="color: #777; font-style: italic;">Nincsenek felvéve sofőrök.</p>';
+                    return;
+                }
+
+                drivers.forEach(d => {
+                    const card = document.createElement('div');
+                    card.className = `driver-card ${isDeleteMode ? 'delete-mode' : ''}`;
+
+                    const handoverDisplay = (d.vehicle_ids && d.vehicle_ids.length > 0 && d.handover_date && d.handover_date !== 'Add meg!')
+                        ? d.handover_date
+                        : '<span style="color:#888;">-</span>';
+
+                    card.innerHTML = `
+                        ${isDeleteMode ? `<button class="card-delete-overlay" onclick="deleteDriver(${d.id})">✖ Törlés</button>` : ''}
+                        <div class="driver-header">
+                            <div class="driver-image-circle" onclick="triggerPhotoUpload(${d.id})" title="Kattints a profilkép módosításához">
+                                <img src="${d.profile_image}" alt="${d.name}" id="img-driver-${d.id}" onerror="this.src='https://via.placeholder.com/70?text=Foto'">
+                                <input type="file" id="photo-input-${d.id}" style="display:none;" onchange="uploadPhoto(${d.id}, this)">
+                            </div>
+                            <div class="driver-main-info">
+                                <h2>${d.name}</h2>
+                                <p class="position">${d.position}</p>
+                            </div>
+                            <button class="edit-btn" onclick="openEditModal(${d.id})" title="Szerkesztés" style="border:none; background:none; cursor:pointer; font-size:16px; margin-left:auto;">✏️</button>
+                        </div>
+
+                        <div class="driver-details">
+                            <div class="detail-item">
+                                <span><strong>Autók:</strong> ${d.vehicle_names}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span><strong>Rendszámok:</strong> ${d.license_plates}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span><strong>Átvétel:</strong> ${handoverDisplay}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span><strong>Privát használat:</strong></span>
+                                <div class="checkbox-item">
+                                    <input type="checkbox" ${d.private_use ? 'checked' : ''} onchange="togglePrivateUse(${d.id}, this.checked)">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="driver-documents">
+                            <button class="doc-btn" onclick="openDocsModal(${d.id})">📑 Iratok</button>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (err) {
+                console.error("Hiba a sofőrök betöltésekor:", err);
+            }
+        }
+
+        async function openEditModal(driverId) {
+            const driver = allDriversList.find(d => d.id === driverId);
+            if (!driver) return;
+
+            document.getElementById('editDriverId').value = driver.id;
+            document.getElementById('editDriverName').value = driver.name;
+            document.getElementById('editDriverPosition').value = driver.position;
+
+            const res = await fetch(`/api/vehicle/unassigned-for-driver/${driverId}`);
+            const vehicles = await res.json();
+            const container = document.getElementById('editDriverCheckboxes');
+            container.innerHTML = '';
+
+            if (vehicles.length === 0) {
+                container.innerHTML = '<p style="font-size:13px; color:#777; font-style:italic; margin:0;">Nincs elérhető jármű.</p>';
+                return;
+            }
+
+            vehicles.forEach(v => {
+                const isChecked = driver.vehicle_ids && driver.vehicle_ids.includes(v.id);
+                const row = document.createElement('label');
+                row.className = 'checkbox-item-row';
+                row.innerHTML = `
+                    <input type="checkbox" name="edit_vehicle_checkbox" value="${v.id}" ${isChecked ? 'checked' : ''}>
+                    <span>${v.display_name}</span>
+                `;
+                container.appendChild(row);
+            });
+
+            document.getElementById('editDriverModal').style.display = 'block';
+        }
+
+        document.getElementById('editDriverForm').onsubmit = async function (e) {
+            e.preventDefault();
+            const driverId = document.getElementById('editDriverId').value;
+            const checkedBoxes = document.querySelectorAll('input[name="edit_vehicle_checkbox"]:checked');
+            const selectedVehicleIds = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+
+            const payload = {
+                name: document.getElementById('editDriverName').value.trim(),
+                position: document.getElementById('editDriverPosition').value.trim(),
+                vehicle_ids: selectedVehicleIds
+            };
+
+            const res = await fetch(`/api/driver/update/${driverId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                closeModal('editDriverModal');
+                loadDrivers();
+            } else {
+                const err = await res.json();
+                alert("Hiba a szerkesztés során: " + (err.detail || "Ismeretlen hiba"));
+            }
+        };
+
+        function toggleDeleteMode() {
+            isDeleteMode = !isDeleteMode;
+            const delBtn = document.getElementById('deleteDriverBtn');
+            if (isDeleteMode) {
+                delBtn.innerText = "Mégse";
+                delBtn.style.backgroundColor = "#6c757d";
+            } else {
+                delBtn.innerText = "🗑️ Törlés";
+                delBtn.style.backgroundColor = "#E53E3E";
+            }
+            loadDrivers();
+        }
+
+        async function deleteDriver(driverId) {
+            if (!confirm("Biztosan törölni szeretnéd ezt a sofőrt?")) return;
+            const res = await fetch(`/api/driver/delete/${driverId}`, { method: 'DELETE' });
+            if (res.ok) {
+                loadDrivers();
+            } else {
+                alert("Hiba történt a törlés során!");
+            }
+        }
+
+        async function openHistoryModal() {
+            document.getElementById('historyModal').style.display = 'block';
+            const res = await fetch('/api/driver/history/list');
+            const history = await res.json();
+            const container = document.getElementById('historyListContainer');
+            container.innerHTML = '';
+
+            if (history.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:#777;">Még nincsenek előzmények.</p>';
+                return;
+            }
+
+            history.forEach(h => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.innerHTML = `
+                    <div class="history-header">
+                        <strong>${h.driver_name}</strong> - <span class="history-action">${h.action}</span>
+                        <span class="history-date">${h.created_at}</span>
+                    </div>
+                    <div class="history-details">${h.details}</div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function triggerPhotoUpload(driverId) {
+            document.getElementById(`photo-input-${driverId}`).click();
+        }
+
+        async function uploadPhoto(driverId, input) {
+            if (!input.files || input.files.length === 0) return;
+            const formData = new FormData();
+            formData.append('file', input.files[0]);
+
+            const res = await fetch(`/api/driver/upload-photo/${driverId}`, {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                document.getElementById(`img-driver-${driverId}`).src = data.photo_path;
+            }
+        }
+
+        async function togglePrivateUse(driverId, isChecked) {
+            await fetch(`/api/driver/update-private/${driverId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ private_use: isChecked })
+            });
+        }
+
+        async function loadUnassignedVehicles() {
+            const res = await fetch('/api/vehicle/unassigned');
+            const vehicles = await res.json();
+            const container = document.getElementById('addDriverCheckboxes');
+            container.innerHTML = '';
+
+            if (vehicles.length === 0) {
+                container.innerHTML = '<p style="font-size:13px; color:#777; font-style:italic; margin:0;">Nincs szabad jármű.</p>';
+                return;
+            }
+
+            vehicles.forEach(v => {
+                const row = document.createElement('label');
+                row.className = 'checkbox-item-row';
+                row.innerHTML = `
+                    <input type="checkbox" name="add_vehicle_checkbox" value="${v.id}">
+                    <span>${v.display_name}</span>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        document.getElementById('addDriverBtn').onclick = function () {
+            loadUnassignedVehicles();
+            document.getElementById('addDriverModal').style.display = 'block';
+        };
+
+        document.getElementById('addDriverForm').onsubmit = async function (e) {
+            e.preventDefault();
+            const checkedBoxes = document.querySelectorAll('input[name="add_vehicle_checkbox"]:checked');
+            const selectedVehicleIds = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+
+            const payload = {
+                name: document.getElementById('driverName').value.trim(),
+                position: document.getElementById('driverPosition').value.trim(),
+                vehicle_ids: selectedVehicleIds,
+                private_use: document.getElementById('driverPrivateUse').checked
+            };
+
+            const res = await fetch('/api/driver/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                closeModal('addDriverModal');
+                document.getElementById('addDriverForm').reset();
+                loadDrivers();
+            } else {
+                const err = await res.json();
+                alert("Hiba: " + err.detail);
+            }
+        };
+
+        async function openDocsModal(driverId) {
+            currentDriverForDocs = driverId;
+            await loadDocuments(driverId);
+            document.getElementById('docsModal').style.display = 'block';
+        }
+
+        async function loadDocuments(driverId) {
+            const res = await fetch(`/api/driver/${driverId}/documents`);
+            const docs = await res.json();
+            const container = document.getElementById('docListContainer');
+            container.innerHTML = '';
+
+            if (docs.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:#777;">Nincsenek még feltöltött iratok.</p>';
+                return;
+            }
+
+            docs.forEach(doc => {
+                const item = document.createElement('div');
+                item.className = 'doc-item';
+                item.innerHTML = `
+                    <a href="${doc.file_path}" target="_blank">📄 <strong>${doc.custom_name}</strong> (${doc.filename})</a>
+                    <button class="delete-doc-btn" onclick="deleteDocument(${doc.id})">Törlés</button>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        async function deleteDocument(docId) {
+            if (!confirm("Biztosan törlöd a dokumentumot?")) return;
+            await fetch(`/api/driver/document/${docId}`, { method: 'DELETE' });
+            loadDocuments(currentDriverForDocs);
+        }
+
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+
+        dropZone.onclick = () => fileInput.click();
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('dragover'); };
+        dropZone.ondragleave = () => dropZone.classList.remove('dragover');
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) uploadDocument(e.dataTransfer.files[0]);
+        };
+        fileInput.onchange = () => {
+            if (fileInput.files.length > 0) uploadDocument(fileInput.files[0]);
+        };
+
+        async function uploadDocument(file) {
+            const customName = document.getElementById('uploadDocName').value.trim();
+            if (!customName) {
+                alert("Kérjük, add meg az irat megnevezését!");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('custom_name', customName);
+
+            const res = await fetch(`/api/driver/${currentDriverForDocs}/documents`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (res.ok) {
+                document.getElementById('uploadDocName').value = '';
+                fileInput.value = '';
+                loadDocuments(currentDriverForDocs);
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        window.onclick = function (e) {
+            if (e.target.classList.contains('modal')) e.target.style.display = 'none';
+        };
+
+        window.onload = loadDrivers;
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet Management - Dashboard</title>
+    <link rel="stylesheet" href="/static/Dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Kattintható kártya visszajelzés */
+        .kpi-clickable {
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .kpi-clickable:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 18px rgba(27, 123, 197, 0.2);
+            border: 1px solid #1B7BC5;
+        }
+
+        /* Passzív határidő sorok (nem kattintható) */
+        .deadline-row {
+            cursor: default;
+        }
+
+        /* Modal Stílusok */
+        .dashboard-modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .dashboard-modal-content {
+            background-color: white;
+            margin: 8% auto;
+            padding: 25px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .dashboard-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #edf2f7;
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+        }
+
+        .dashboard-modal-header h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #2d3748;
+        }
+
+        .modal-close-btn {
+            font-size: 24px;
+            cursor: pointer;
+            color: #a0aec0;
+            border: none;
+            background: none;
+        }
+
+        .modal-close-btn:hover {
+            color: #2d3748;
+        }
+
+        .modal-item-list {
+            max-height: 350px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .modal-item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f7fafc;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .modal-item-info strong {
+            color: #1B7BC5;
+            font-size: 15px;
+        }
+
+        .modal-item-info small {
+            color: #718096;
+            display: block;
+            margin-top: 3px;
+        }
+
+        .nav-link-btn {
+            background: #1B7BC5;
+            color: white;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .nav-link-btn:hover {
+            background: #155d94;
+        }
+
+        /* Szűrő mezők beállítása a Flotta kártyához */
+        .fleet-filter-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .fleet-filter-controls input[type="date"] {
+            padding: 4px 8px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .fleet-filter-controls button {
+            background-color: #1B7BC5;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .fleet-filter-controls button:hover {
+            background-color: #155d94;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="navbar">
+        <div class="logo-container">
+            <img src="Képek/Logo.png" alt="Logo" class="main-logo"
+                onerror="this.src='https://via.placeholder.com/80x40?text=Logo'">
+        </div>
+
+        <nav class="menu">
+            <a href="/dashboard" class="nav-item active">
+                Dashboard
+                <div class="underline"></div>
+            </a>
+            <a href="/vehicles" class="nav-item">Járművek</a>
+            <a href="/drivers" class="nav-item">Sofőrök</a>
+        </nav>
+
+        <div class="user-placeholder"></div>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- 1. GYORS KPI ELEMEK -->
+        <div class="kpi-grid">
+            <div class="kpi-card kpi-card-highlight">
+                <div class="kpi-icon">💰</div>
+                <div>
+                    <div class="kpi-title">Teljes flotta bérleti díj</div>
+                    <div class="kpi-value" id="totalLeaseCost">0 HUF</div>
+                </div>
+            </div>
+
+            <!-- KATTINTHATÓ TOTAL VEHICLES -->
+            <div class="kpi-card kpi-clickable" onclick="openDetailsModal('vehicles')">
+                <div class="kpi-icon">🚗</div>
+                <div>
+                    <div class="kpi-title">Összes jármű</div>
+                    <div class="kpi-value" id="totalVehicles">0</div>
+                </div>
+            </div>
+
+            <!-- KATTINTHATÓ ACTIVE DRIVERS -->
+            <div class="kpi-card kpi-clickable" onclick="openDetailsModal('drivers')">
+                <div class="kpi-icon">👤</div>
+                <div>
+                    <div class="kpi-title">Aktív sofőrök</div>
+                    <div class="kpi-value" id="activeDrivers">0</div>
+                </div>
+            </div>
+
+            <!-- KATTINTHATÓ IN MAINTENANCE -->
+            <div class="kpi-card kpi-clickable" onclick="openDetailsModal('maintenance')">
+                <div class="kpi-icon">🔧</div>
+                <div>
+                    <div class="kpi-title">Szervizben Lévő Autók</div>
+                    <div class="kpi-value" id="inMaintenance">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. KÖTELEZŐ HATÁRIDŐK DOBOZ (AZONNALI BEAVATKOZÁSOK) -->
+        <div class="deadlines-card" style="margin-bottom: 25px;">
+            <div class="deadlines-header">
+                <h2>⏳ Kötelező határidők</h2>
+                <span id="deadlinesBadge" class="deadlines-badge">0 feladat</span>
+            </div>
+            <div id="deadlinesList" class="deadlines-list">
+                <p style="color:#777; font-style:italic; text-align: center;">Nincs közelgő határidő.</p>
+            </div>
+        </div>
+
+        <!-- 3. DIAGRAM ÉS KIMUTATÁS GRID (PRIORITÁSI SORRENDBEN) -->
+        <div class="charts-grid">
+
+            <!-- A) OPERATÍV KONTROLL ÉS FUTÁSTELJESÍTMÉNY -->
+
+            <!-- FLOTTA TELJES FUTÁSTELJESÍTMÉNYE -->
+            <div class="chart-card">
+                <div class="chart-header-row">
+                    <div style="display: flex; align-items: center; gap: 10px; width: 100%;">
+                        <span class="chart-title">📊 Flotta Összesített Futásteljesítménye</span>
+                    </div>
+                </div>
+
+                <div class="chart-content" style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+                    <div id="totalFleetMileageInfo"
+                        style="background: #f7fafc; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 13px; color: #4a5568; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                        <span>Flotta összkilométer: <strong id="totalFleetKmBadge" style="color: #28a745;">0
+                                km</strong></span>
+                        <span>Szerződéses keret: <strong id="totalFleetMaxBadge" style="color: #1B7BC5;">-</strong>
+                            (<strong id="fleetUsagePercentBadge" style="color: #e53e3e;">-</strong>)</span>
+                    </div>
+
+                    <div style="max-height: 250px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+                            <thead>
+                                <tr style="background: #edf2f7; color: #4a5568; position: sticky; top: 0; z-index: 1;">
+                                    <th style="padding: 10px; border-bottom: 2px solid #cbd5e0;">Autó / Rendszám</th>
+                                    <th style="padding: 10px; border-bottom: 2px solid #cbd5e0;">Jelenlegi állás
+                                        (Szerződéses keret)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="totalFleetMileageTableBody">
+                                <tr>
+                                    <td colspan="2"
+                                        style="padding: 15px; text-align: center; color: #777; font-style: italic;">
+                                        Betöltés...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KILOMÉTERÓRA ÁLLÁS VÁLTOZÁSA AUTÓNKÉNT -->
+            <div class="chart-card">
+                <div class="chart-header-row">
+                    <div style="display: flex; align-items: center; gap: 10px; width: 100%;">
+                        <span class="chart-title">🏎️ Kilométeróra állás előzményei</span>
+                        <select id="vehicleMileageSelect" onchange="renderVehicleMileageTable()" class="cost-select"
+                            style="margin-left: auto;">
+                            <option value="">Válassz autót...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="chart-content" style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+                    <div id="mileageMaxInfo"
+                        style="background: #f7fafc; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 13px; color: #4a5568; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                        <span>Maximális szerződéses futás: <strong id="maxMileageBadge"
+                                style="color: #1B7BC5;">-</strong></span>
+                        <span>Jelenlegi állás: <strong id="currentMileageBadge"
+                                style="color: #2d3748;">-</strong></span>
+                    </div>
+
+                    <div style="max-height: 250px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+                            <thead>
+                                <tr style="background: #edf2f7; color: #4a5568; position: sticky; top: 0; z-index: 1;">
+                                    <th style="padding: 10px; border-bottom: 2px solid #cbd5e0;">Kilométer</th>
+                                    <th style="padding: 10px; border-bottom: 2px solid #cbd5e0;">Módosítás ideje</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mileageTableBody">
+                                <tr>
+                                    <td colspan="2"
+                                        style="padding: 15px; text-align: center; color: #777; font-style: italic;">
+                                        Betöltés...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- B) PÉNZÜGYI TRENDEK ÉS ÖSSZESÍTETT KÖLTSÉGEK -->
+
+            <!-- HAVI KÖLTSÉGEK -->
+            <div class="chart-card">
+                <div class="chart-header-row">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span class="chart-title">Havi költségek</span>
+                        <select id="costGroupingSelect" onchange="renderCostSection()" class="cost-select">
+                            <option value="brand">Márkák szerint</option>
+                            <option value="model">Típusok szerint (Octavia, Astra...)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="chart-content">
+                    <div class="chart-container-box">
+                        <canvas id="costChartCanvas"></canvas>
+                    </div>
+
+                    <button class="list-toggle-btn" onclick="toggleCostList()">
+                        <span id="toggleBtnIcon">▼</span> <span id="toggleBtnText">Részletes lista megjelenítése</span>
+                    </button>
+
+                    <div id="costListContainer" class="collapsible-data-list collapsed">
+                        <div id="costDataRows" class="data-list">
+                            <p style="color:#777; font-style:italic;">Nincs elérhető adat.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TELJES FLOTTA BÉRLETI DÍJÁNAK VÁLTOZÁSA -->
+            <div class="chart-card">
+                <div class="chart-header-row" style="flex-wrap: wrap; gap: 10px;">
+                    <span class="chart-title">Teljes Flotta bérleti díjának változása</span>
+                    <div class="fleet-filter-controls">
+                        <input type="date" id="fleetStartDate" title="Kezdő dátum">
+                        <span style="font-size: 12px; color: #718096;">-</span>
+                        <input type="date" id="fleetEndDate" title="Záró dátum">
+                        <button onclick="applyFleetDateFilter()">Szűrés</button>
+                    </div>
+                </div>
+
+                <div class="chart-content">
+                    <div class="chart-container-box">
+                        <canvas id="fleetLeaseChartCanvas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- C) RÉSZLETES ÉS EGYÉB STRATÉGIAI ANALITIKA -->
+
+            <!-- BÉRLETI DÍJ VÁLTOZÁSA AUTÓNKÉNT -->
+            <div class="chart-card">
+                <div class="chart-header-row">
+                    <div style="display: flex; align-items: center; gap: 10px; width: 100%;">
+                        <span class="chart-title">Bérleti díj változása autóként</span>
+                        <select id="vehicleLeaseSelect" onchange="renderVehicleLeaseChart()" class="cost-select"
+                            style="margin-left: auto;">
+                            <option value="">Válassz autót...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="chart-content">
+                    <div class="chart-container-box">
+                        <canvas id="vehicleLeaseChartCanvas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ÜZEMANYAG-TÍPUSOK ELOSZLÁSA -->
+            <div class="chart-card">
+                <div class="chart-header-row">
+                    <div class="chart-title">Üzemanyag-típusok eloszlása</div>
+                </div>
+
+                <div class="chart-content">
+                    <div class="chart-container-box">
+                        <canvas id="fuelChartCanvas"></canvas>
+                    </div>
+
+                    <button class="list-toggle-btn" onclick="toggleFuelList()">
+                        <span id="toggleFuelBtnIcon">▼</span> <span id="toggleFuelBtnText">Részletes lista
+                            megjelenítése</span>
+                    </button>
+
+                    <div id="fuelListContainer" class="collapsible-data-list collapsed">
+                        <div id="fuelList" class="data-list">
+                            <p style="color:#777; font-style:italic;">Nincs elérhető adat.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- FELUGRÓ MODAL AZ ELEMEK KILISTÁZÁSÁHOZ -->
+    <div id="detailsModal" class="dashboard-modal">
+        <div class="dashboard-modal-content">
+            <div class="dashboard-modal-header">
+                <h2 id="modalTitle">Részletek</h2>
+                <button class="modal-close-btn" onclick="closeDetailsModal()">&times;</button>
+            </div>
+            <div id="modalItemList" class="modal-item-list">
+                <p style="color:#777; font-style:italic; text-align:center;">Betöltés...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let dashboardData = null;
+        let leaseHistoryData = null;
+        let mileageHistoryData = [];
+        let costChartInstance = null;
+        let fuelChartInstance = null;
+        let vehicleLeaseChartInstance = null;
+        let fleetLeaseChartInstance = null;
+
+        async function loadDashboardStats() {
+            try {
+                const res = await fetch('/api/dashboard/stats');
+                if (res.ok) {
+                    dashboardData = await res.json();
+
+                    document.getElementById('totalLeaseCost').innerText = dashboardData.total_lease_cost;
+                    document.getElementById('totalVehicles').innerText = dashboardData.total_vehicles;
+                    document.getElementById('activeDrivers').innerText = dashboardData.active_drivers;
+                    document.getElementById('inMaintenance').innerText = dashboardData.in_maintenance;
+
+                    renderFuelSection();
+                    renderCostSection();
+                    renderDeadlines();
+                }
+
+                await loadLeaseHistoryStats();
+                await loadMileageHistoryStats();
+
+            } catch (e) {
+                console.error("Dashboard betöltési hiba:", e);
+            }
+        }
+
+        async function loadLeaseHistoryStats(startDate = null, endDate = null) {
+            try {
+                let url = '/api/dashboard/lease-history-stats';
+                const params = new URLSearchParams();
+                if (startDate) params.append('start_date', startDate);
+                if (endDate) params.append('end_date', endDate);
+                if (params.toString()) url += '?' + params.toString();
+
+                const res = await fetch(url);
+                if (!res.ok) return;
+                leaseHistoryData = await res.json();
+
+                populateVehicleSelect();
+                renderFleetLeaseChart();
+            } catch (e) {
+                console.error("Bérleti díj előzmények betöltési hiba:", e);
+            }
+        }
+
+        async function loadMileageHistoryStats() {
+            try {
+                const res = await fetch('/api/dashboard/mileage-history-stats');
+                if (!res.ok) return;
+                const data = await res.json();
+
+                if (Array.isArray(data)) {
+                    mileageHistoryData = data;
+                } else {
+                    mileageHistoryData = data.vehicles || [];
+                    renderTotalFleetMileage(data.fleet_summary);
+                }
+                populateMileageVehicleSelect();
+            } catch (e) {
+                console.error("Kilométer előzmények betöltési hiba:", e);
+            }
+        }
+
+        function renderTotalFleetMileage(summary) {
+            if (!summary) return;
+            document.getElementById('totalFleetKmBadge').innerText = summary.total_current_mileage || '0 km';
+            document.getElementById('totalFleetMaxBadge').innerText = summary.total_max_mileage || '-';
+            document.getElementById('fleetUsagePercentBadge').innerText = summary.usage_percent || '-';
+
+            const tbody = document.getElementById('totalFleetMileageTableBody');
+            tbody.innerHTML = '';
+
+            if (!summary.breakdown || summary.breakdown.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="2" style="padding:15px; text-align:center; color:#777;">Nincs elérhető adat.</td></tr>';
+                return;
+            }
+
+            summary.breakdown.forEach(item => {
+                tbody.innerHTML += `
+                    <tr style="border-bottom: 1px solid #edf2f7;">
+                        <td style="padding: 10px; font-weight: bold; color: #2d3748;">${item.vehicle_name}</td>
+                        <td style="padding: 10px; color: #1B7BC5; font-weight: bold;">${item.current_mileage} <span style="font-weight: normal; color: #718096; font-size: 11px;">(${item.max_mileage})</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function populateMileageVehicleSelect() {
+            const select = document.getElementById('vehicleMileageSelect');
+            select.innerHTML = '';
+
+            if (!mileageHistoryData || mileageHistoryData.length === 0) {
+                select.innerHTML = '<option value="">Nincs elérhető autó</option>';
+                return;
+            }
+
+            mileageHistoryData.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.vehicle_id;
+                opt.textContent = item.vehicle_name;
+                select.appendChild(opt);
+            });
+
+            renderVehicleMileageTable();
+        }
+
+        function renderVehicleMileageTable() {
+            const select = document.getElementById('vehicleMileageSelect');
+            const vehicleId = parseInt(select.value, 10);
+            const tbody = document.getElementById('mileageTableBody');
+            const maxBadge = document.getElementById('maxMileageBadge');
+            const currentBadge = document.getElementById('currentMileageBadge');
+
+            const item = mileageHistoryData.find(v => v.vehicle_id === vehicleId);
+
+            if (!item) {
+                tbody.innerHTML = '<tr><td colspan="2" style="padding:15px; text-align:center; color:#777;">Nincs kiválasztva autó.</td></tr>';
+                maxBadge.innerText = '-';
+                currentBadge.innerText = '-';
+                return;
+            }
+
+            maxBadge.innerText = item.max_mileage;
+            currentBadge.innerText = item.current_mileage ? `${item.current_mileage} km` : '0 km';
+
+            tbody.innerHTML = '';
+            if (!item.history_rows || item.history_rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="2" style="padding:15px; text-align:center; color:#777;">Nincs rögzített előzmény.</td></tr>';
+                return;
+            }
+
+            item.history_rows.forEach(row => {
+                tbody.innerHTML += `
+                    <tr style="border-bottom: 1px solid #edf2f7;">
+                        <td style="padding: 10px; font-weight: bold; color: #1B7BC5;">${row.mileage}</td>
+                        <td style="padding: 10px; color: #4a5568;">${row.created_at}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function applyFleetDateFilter() {
+            const startDate = document.getElementById('fleetStartDate').value;
+            const endDate = document.getElementById('fleetEndDate').value;
+            loadLeaseHistoryStats(startDate, endDate);
+        }
+
+        function populateVehicleSelect() {
+            const select = document.getElementById('vehicleLeaseSelect');
+            select.innerHTML = '';
+
+            if (!leaseHistoryData || !leaseHistoryData.vehicles) return;
+
+            const vehicleIds = Object.keys(leaseHistoryData.vehicles);
+            if (vehicleIds.length === 0) {
+                select.innerHTML = '<option value="">Nincs elérhető autó</option>';
+                return;
+            }
+
+            vehicleIds.forEach(id => {
+                const v = leaseHistoryData.vehicles[id];
+                const opt = document.createElement('option');
+                opt.value = id;
+                opt.textContent = v.name;
+                select.appendChild(opt);
+            });
+
+            renderVehicleLeaseChart();
+        }
+
+        function renderVehicleLeaseChart() {
+            const select = document.getElementById('vehicleLeaseSelect');
+            const vehicleId = select.value;
+            const ctx = document.getElementById('vehicleLeaseChartCanvas').getContext('2d');
+
+            if (vehicleLeaseChartInstance) vehicleLeaseChartInstance.destroy();
+
+            if (!leaseHistoryData || !leaseHistoryData.vehicles || !leaseHistoryData.vehicles[vehicleId]) return;
+
+            const vehicleInfo = leaseHistoryData.vehicles[vehicleId];
+            const labels = vehicleInfo.points.map(p => p.date);
+            const dataValues = vehicleInfo.points.map(p => p.amount);
+
+            vehicleLeaseChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Bérleti díj (HUF)',
+                        data: dataValues,
+                        borderColor: '#1B7BC5',
+                        backgroundColor: 'rgba(27, 123, 197, 0.1)',
+                        fill: true,
+                        tension: 0.2,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#1B7BC5'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return context.parsed.y.toLocaleString('hu-HU') + ' HUF';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function (value) {
+                                    return value.toLocaleString('hu-HU') + ' Ft';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderFleetLeaseChart() {
+            if (!leaseHistoryData || !leaseHistoryData.fleet_timeline) return;
+            const ctx = document.getElementById('fleetLeaseChartCanvas').getContext('2d');
+
+            if (fleetLeaseChartInstance) fleetLeaseChartInstance.destroy();
+
+            const labels = Object.keys(leaseHistoryData.fleet_timeline);
+            const dataValues = Object.values(leaseHistoryData.fleet_timeline);
+
+            fleetLeaseChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Flotta Összesített Díj (HUF)',
+                        data: dataValues,
+                        backgroundColor: 'rgba(40, 167, 69, 0.75)',
+                        borderColor: '#28a745',
+                        borderWidth: 1.5,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return context.parsed.y.toLocaleString('hu-HU') + ' HUF';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function (value) {
+                                    return value.toLocaleString('hu-HU') + ' Ft';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function openDetailsModal(type) {
+            const modal = document.getElementById('detailsModal');
+            const title = document.getElementById('modalTitle');
+            const listContainer = document.getElementById('modalItemList');
+
+            listContainer.innerHTML = '<p style="color:#777; font-style:italic; text-align:center;">Betöltés...</p>';
+            modal.style.display = 'block';
+
+            try {
+                if (type === 'vehicles') {
+                    title.innerText = "🚗 Összes Jármű";
+                    const res = await fetch('/api/vehicle/list');
+                    const vehicles = await res.json();
+
+                    listContainer.innerHTML = vehicles.length === 0 ? '<p style="text-align:center; color:#777;">Nincs regisztrált jármű.</p>' : '';
+                    vehicles.forEach(v => {
+                        listContainer.innerHTML += `
+                            <div class="modal-item-row">
+                                <div class="modal-item-info">
+                                    <strong>${v.brand} ${v.model} (${v.license_plate})</strong>
+                                    <small>Sofőr: ${v.driver_name || 'Nincs'}</small>
+                                </div>
+                                <button class="nav-link-btn" onclick="event.stopPropagation(); window.location.href='/vehicles?id=${v.id}';">Ugrás az autóhoz ➔</button>
+                            </div>`;
+                    });
+
+                } else if (type === 'drivers') {
+                    title.innerText = "👤 Aktív Sofőrök";
+                    const res = await fetch('/api/driver/list');
+                    const drivers = await res.json();
+                    const activeDrivers = drivers.filter(d => d.vehicle_id !== null);
+
+                    listContainer.innerHTML = activeDrivers.length === 0 ? '<p style="text-align:center; color:#777;">Nincs aktív autóval rendelkező sofőr.</p>' : '';
+                    activeDrivers.forEach(d => {
+                        const carName = d.vehicle_name || (d.brand && d.model ? `${d.brand} ${d.model}` : 'Nincs adat');
+                        const plate = d.license_plate || '-';
+
+                        listContainer.innerHTML += `
+                        <div class="modal-item-row">
+                            <div class="modal-item-info">
+                                <strong>${d.name}</strong>
+                                <small>Hozzárendelt autó: ${carName} (${plate})</small>
+                            </div>
+                        </div>`;
+                    });
+
+                } else if (type === 'maintenance') {
+                    title.innerText = "🔧 Szervizben Lévő Autók";
+                    const res = await fetch('/api/vehicle/list');
+                    const vehicles = await res.json();
+                    const maintenanceVehicles = vehicles.filter(v => v.in_service === true);
+
+                    listContainer.innerHTML = maintenanceVehicles.length === 0 ? '<p style="text-align:center; color:#777;">Jelenleg egy autó sincs szervizben.</p>' : '';
+                    maintenanceVehicles.forEach(v => {
+                        listContainer.innerHTML += `
+                            <div class="modal-item-row">
+                                <div class="modal-item-info">
+                                    <strong>${v.brand} ${v.model} (${v.license_plate})</strong>
+                                    <small style="color:#e53e3e; font-weight:bold;">Indok: ${v.maintenance_reason || 'Nincs megadva'}</small>
+                                </div>
+                                <button class="nav-link-btn" onclick="event.stopPropagation(); window.location.href='/vehicles?id=${v.id}';">Ugrás az autóhoz ➔</button>
+                            </div>`;
+                    });
+                }
+            } catch (e) {
+                console.error("Modal betöltési hiba:", e);
+                listContainer.innerHTML = '<p style="color:red; text-align:center;">Hiba az adatok lekérésekor.</p>';
+            }
+        }
+
+        function closeDetailsModal() {
+            document.getElementById('detailsModal').style.display = 'none';
+        }
+
+        window.onclick = function (event) {
+            const modal = document.getElementById('detailsModal');
+            if (event.target === modal) {
+                closeDetailsModal();
+            }
+        };
+
+        function renderFuelSection() {
+            if (!dashboardData) return;
+            const fuelContainer = document.getElementById('fuelList');
+            fuelContainer.innerHTML = '';
+            const fuelData = dashboardData.fuel_distribution || {};
+            const labels = [];
+            const dataValues = [];
+
+            if (Object.keys(fuelData).length === 0) {
+                fuelContainer.innerHTML = '<p style="color:#777; font-style:italic;">Nincs elérhető adat.</p>';
+            } else {
+                for (const [fuel, count] of Object.entries(fuelData)) {
+                    labels.push(fuel);
+                    dataValues.push(count);
+                    fuelContainer.innerHTML += `
+                        <div class="data-row">
+                            <span><strong>${fuel}</strong></span>
+                            <span>${count} db</span>
+                        </div>`;
+                }
+            }
+            renderFuelChart(labels, dataValues);
+        }
+
+        function renderFuelChart(labels, dataValues) {
+            const ctx = document.getElementById('fuelChartCanvas').getContext('2d');
+            if (fuelChartInstance) fuelChartInstance.destroy();
+
+            fuelChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: dataValues,
+                        backgroundColor: ['#1B7BC5', '#86CE5C', '#FF6384', '#FFCE56', '#36A2EB', '#9966FF'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15 } },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return `${context.label}: ${context.parsed} db`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderCostSection() {
+            if (!dashboardData) return;
+            const mode = document.getElementById('costGroupingSelect').value;
+            const dataSource = mode === 'brand' ? (dashboardData.brand_costs || {}) : (dashboardData.model_costs || {});
+            const listContainer = document.getElementById('costDataRows');
+            listContainer.innerHTML = '';
+            const labels = [];
+            const dataValues = [];
+
+            if (Object.keys(dataSource).length === 0) {
+                listContainer.innerHTML = '<p style="color:#777; font-style:italic;">Nincs elérhető adat.</p>';
+            } else {
+                for (const [key, cost] of Object.entries(dataSource)) {
+                    labels.push(key);
+                    dataValues.push(cost);
+                    listContainer.innerHTML += `
+                        <div class="data-row">
+                            <span><strong>${key}</strong></span>
+                            <span>${cost.toLocaleString('hu-HU')} HUF</span>
+                        </div>`;
+                }
+            }
+            renderCostChart(labels, dataValues);
+        }
+
+        function renderCostChart(labels, dataValues) {
+            const ctx = document.getElementById('costChartCanvas').getContext('2d');
+            if (costChartInstance) costChartInstance.destroy();
+
+            costChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Havi Költség (HUF)',
+                        data: dataValues,
+                        backgroundColor: 'rgba(27, 123, 197, 0.75)',
+                        borderColor: '#1B7BC5',
+                        borderWidth: 1.5,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return context.parsed.y.toLocaleString('hu-HU') + ' HUF';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function (value) {
+                                    return value.toLocaleString('hu-HU') + ' Ft';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function toggleCostList() {
+            const container = document.getElementById('costListContainer');
+            const icon = document.getElementById('toggleBtnIcon');
+            const text = document.getElementById('toggleBtnText');
+            if (container.classList.contains('collapsed')) {
+                container.classList.remove('collapsed');
+                icon.innerText = '▲';
+                text.innerText = 'Részletes lista elrejtése';
+            } else {
+                container.classList.add('collapsed');
+                icon.innerText = '▼';
+                text.innerText = 'Részletes lista megjelenítése';
+            }
+        }
+
+        function toggleFuelList() {
+            const container = document.getElementById('fuelListContainer');
+            const icon = document.getElementById('toggleFuelBtnIcon');
+            const text = document.getElementById('toggleFuelBtnText');
+            if (container.classList.contains('collapsed')) {
+                container.classList.remove('collapsed');
+                icon.innerText = '▲';
+                text.innerText = 'Részletes lista elrejtése';
+            } else {
+                container.classList.add('collapsed');
+                icon.innerText = '▼';
+                text.innerText = 'Részletes lista megjelenítése';
+            }
+        }
+
+        function renderDeadlines() {
+            const deadlines = dashboardData.upcoming_deadlines || [];
+            const container = document.getElementById('deadlinesList');
+            const badge = document.getElementById('deadlinesBadge');
+            badge.innerText = `${deadlines.length} feladat`;
+            container.innerHTML = '';
+
+            if (deadlines.length === 0) {
+                container.innerHTML = '<p style="color:#777; font-style:italic; text-align: center; padding: 15px 0;">Nincs közelgő határidő.</p>';
+                return;
+            }
+
+            deadlines.forEach(item => {
+                const badgeClass = item.urgent ? 'deadline-urgent' : 'deadline-warning';
+                container.innerHTML += `
+                    <div class="deadline-row ${badgeClass}" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; margin-bottom: 8px; border-radius: 8px;">
+                        <div class="deadline-info">
+                            <span class="deadline-type">[${item.type}]</span>
+                            <strong>${item.vehicle}</strong>
+                        </div>
+                        <div class="deadline-date" style="display: flex; align-items: center; gap: 15px;">
+                            <span>Határidő: <strong>${item.date}</strong></span>
+                            <span class="days-tag">${item.days_left} nap múlva</span>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        window.onload = loadDashboardStats;
+    </script>
+</body>
+
+</html>
