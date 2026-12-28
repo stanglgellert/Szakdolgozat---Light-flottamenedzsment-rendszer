@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        /* Kattintható kártya visszajelzés */
+    
         .kpi-clickable {
             cursor: pointer;
             transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
@@ -21,12 +21,10 @@
             border: 1px solid #1B7BC5;
         }
 
-        /* Passzív határidő sorok (nem kattintható) */
         .deadline-row {
             cursor: default;
         }
 
-        /* Modal Stílusok */
         .dashboard-modal {
             display: none;
             position: fixed;
@@ -122,7 +120,6 @@
             background: #155d94;
         }
 
-        /* Szűrő mezők beállítása a Flotta kártyához */
         .fleet-filter-controls {
             display: flex;
             align-items: center;
@@ -175,7 +172,6 @@
     </header>
 
     <div class="dashboard-container">
-        <!-- 1. GYORS KPI ELEMEK -->
         <div class="kpi-grid">
             <div class="kpi-card kpi-card-highlight">
                 <div class="kpi-icon">💰</div>
@@ -185,7 +181,6 @@
                 </div>
             </div>
 
-            <!-- KATTINTHATÓ TOTAL VEHICLES -->
             <div class="kpi-card kpi-clickable" onclick="openDetailsModal('vehicles')">
                 <div class="kpi-icon">🚗</div>
                 <div>
@@ -194,7 +189,6 @@
                 </div>
             </div>
 
-            <!-- KATTINTHATÓ ACTIVE DRIVERS -->
             <div class="kpi-card kpi-clickable" onclick="openDetailsModal('drivers')">
                 <div class="kpi-icon">👤</div>
                 <div>
@@ -203,7 +197,6 @@
                 </div>
             </div>
 
-            <!-- KATTINTHATÓ IN MAINTENANCE -->
             <div class="kpi-card kpi-clickable" onclick="openDetailsModal('maintenance')">
                 <div class="kpi-icon">🔧</div>
                 <div>
@@ -213,7 +206,6 @@
             </div>
         </div>
 
-        <!-- 2. KÖTELEZŐ HATÁRIDŐK DOBOZ (AZONNALI BEAVATKOZÁSOK) -->
         <div class="deadlines-card" style="margin-bottom: 25px;">
             <div class="deadlines-header">
                 <h2>⏳ Kötelező határidők</h2>
@@ -224,12 +216,8 @@
             </div>
         </div>
 
-        <!-- 3. DIAGRAM ÉS KIMUTATÁS GRID (PRIORITÁSI SORRENDBEN) -->
         <div class="charts-grid">
-
-            <!-- A) OPERATÍV KONTROLL ÉS FUTÁSTELJESÍTMÉNY -->
-
-            <!-- FLOTTA TELJES FUTÁSTELJESÍTMÉNYE -->
+            
             <div class="chart-card">
                 <div class="chart-header-row">
                     <div style="display: flex; align-items: center; gap: 10px; width: 100%;">
@@ -268,7 +256,6 @@
                 </div>
             </div>
 
-            <!-- KILOMÉTERÓRA ÁLLÁS VÁLTOZÁSA AUTÓNKÉNT -->
             <div class="chart-card">
                 <div class="chart-header-row">
                     <div style="display: flex; align-items: center; gap: 10px; width: 100%;">
@@ -310,9 +297,6 @@
                 </div>
             </div>
 
-            <!-- B) PÉNZÜGYI TRENDEK ÉS ÖSSZESÍTETT KÖLTSÉGEK -->
-
-            <!-- HAVI KÖLTSÉGEK -->
             <div class="chart-card">
                 <div class="chart-header-row">
                     <div style="display: flex; align-items: center; gap: 10px;">
@@ -341,7 +325,6 @@
                 </div>
             </div>
 
-            <!-- TELJES FLOTTA BÉRLETI DÍJÁNAK VÁLTOZÁSA -->
             <div class="chart-card">
                 <div class="chart-header-row" style="flex-wrap: wrap; gap: 10px;">
                     <span class="chart-title">Teljes Flotta bérleti díjának változása</span>
@@ -360,9 +343,6 @@
                 </div>
             </div>
 
-            <!-- C) RÉSZLETES ÉS EGYÉB STRATÉGIAI ANALITIKA -->
-
-            <!-- BÉRLETI DÍJ VÁLTOZÁSA AUTÓNKÉNT -->
             <div class="chart-card">
                 <div class="chart-header-row">
                     <div style="display: flex; align-items: center; gap: 10px; width: 100%;">
@@ -381,7 +361,6 @@
                 </div>
             </div>
 
-            <!-- ÜZEMANYAG-TÍPUSOK ELOSZLÁSA -->
             <div class="chart-card">
                 <div class="chart-header-row">
                     <div class="chart-title">Üzemanyag-típusok eloszlása</div>
@@ -409,7 +388,6 @@
 
     </div>
 
-    <!-- FELUGRÓ MODAL AZ ELEMEK KILISTÁZÁSÁHOZ -->
     <div id="detailsModal" class="dashboard-modal">
         <div class="dashboard-modal-content">
             <div class="dashboard-modal-header">
