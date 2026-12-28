@@ -368,7 +368,6 @@ def get_lease_history_stats(
     vehicles = db.query(DBVehicle).all()
     vehicle_histories = {}
     
-    # 1. Járművenkénti történet
     for v in vehicles:
         v_label = f"{v.brand} {v.model} ({v.license_plate})"
         history_records = db.query(DBLeaseHistory).filter(DBLeaseHistory.vehicle_id == v.id).order_by(DBLeaseHistory.id.asc()).all()
@@ -388,7 +387,6 @@ def get_lease_history_stats(
         
         vehicle_histories[v.id] = {"name": v_label, "points": points}
         
-    # 2. Teljes flotta idősáv (időben visszafelé rekonstruálva az összköltséget)
     fleet_timeline = {}
     car_amounts = {}
     total_current = 0
@@ -424,11 +422,9 @@ def get_lease_history_stats(
             if date_str not in fleet_timeline:
                 fleet_timeline[date_str] = fleet_total
         
-        # Visszalépés a módosítás előtti állapotra
         fleet_total = fleet_total - current_val_in_timeline + old_val
         car_amounts[h.vehicle_id] = old_val
 
-    # Rendezzük időrendbe a kimenetet
     ordered_timeline = {}
     for k in sorted([k for k in fleet_timeline.keys() if not k.startswith("Jelenlegi")]):
         ordered_timeline[k] = fleet_timeline[k]
@@ -734,7 +730,6 @@ def add_new_vehicle(vehicle: VehicleCreate, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(new_car)
         
-        # Előzmény létrehozása: az új autó bejövetele megváltoztatta a flotta összértékét 0-ról a bérleti díjára
         if new_car.lease_amount:
             history_entry = DBLeaseHistory(
                 vehicle_id=new_car.id,
@@ -762,7 +757,6 @@ def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db)):
     )
     db.add(deleted_history)
     
-    # Törlés logolása: az eddigi értékét kimentjük előzményként, mintha a jelenlegi (archív) állapota lenne a 0
     if car.lease_amount:
         history_entry = DBLeaseHistory(
             vehicle_id=car.id,
